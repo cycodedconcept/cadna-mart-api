@@ -1,6 +1,6 @@
 # CADNA Mart API
 
-Milestones 0–2: Node.js 22+, Express 5, strict TypeScript, Prisma 6.19.3, MariaDB, zod, Vitest and Supertest.
+Milestones 0–3: Node.js 22+, Express 5, strict TypeScript, Prisma 6.19.3, MariaDB, zod, Vitest and Supertest.
 
 ## Local setup with XAMPP
 
@@ -60,3 +60,7 @@ M2 exposes public categories, filtered/paginated products, product detail and ho
 Run `npm run dev` after starting MariaDB and applying migrations with `npm run db:deploy`. With `LOG_LEVEL=info` (or `debug`/`trace`) in your `.env`, startup logs include `Database connected successfully` followed by `API listening` and the port. Logs remain structured JSON. Connection failures log `Database connection failed during startup` and exit without starting HTTP. No database URL or credentials are logged.
 
 Import `docs/postman/M2.postman_collection.json` into Postman. Its collection variable `baseUrl` defaults to `http://localhost:3000/api/v1`; change the port if your API uses a different one. Send **Health — database connection** first, then **Categories**, **Products**, and **Home**. No authentication or request body is needed. The Products request saves the first returned UUID as `productId` for **Product detail**. With no catalogue records, lists are empty and detail returns 404; create a published product in an active category before expecting the detail check to pass. The collection also includes invalid-input requests with expected 400/404 assertions. Prices are integer kobo.
+
+## Cart quotes
+
+M3 adds `POST /api/v1/cart/quote`. Send `X-CADNA-Client: web` and JSON `{"items":[{"productId":"<product UUID>","quantity":2}]}`; no login is required. The server checks publication and stock, and calculates integer-kobo totals from current prices. Only the `default` variant is supported. Empty carts return zero totals; unavailable lines return 409 with indexed errors. Quotes do not reserve stock or include delivery fees. See [M3 contracts](docs/api-contract.md) and [M3 report](docs/milestones/M3.md).

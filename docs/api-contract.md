@@ -180,3 +180,17 @@ Product query fields:
 Lists, detail and home only expose published products whose category is active. Out-of-stock products remain visible unless filtered. Pagination count and items, and the home sections, use repeatable-read transactions. Invalid inputs return 400, and database failures return a sanitized 500. Global CORS and IP rate limits still apply.
 
 Categories, products, ordered images and named specifications are persisted in MariaDB. Products default to unpublished. Database constraints enforce safe nonnegative kobo, reference-price ordering and nonnegative stock. No mock products are automatically seeded. M2 adds public reads only: trusted database provisioning is needed until M7 management routes exist. Banner content remains reserved for M8 and returns an empty array. Frontend adapter changes, variant inventory, stock reservation and cart pricing are outside this milestone; M3 will calculate quotes from server prices.
+
+## Implemented M3 contracts — 2026-11-23
+
+`POST /api/v1/cart/quote` calculates a guest cart quote. It requires `X-CADNA-Client: web`, but no session or CSRF token: it reads public catalogue data and neither persists a cart nor changes stock. Global CORS, JSON body limits and rate limiting apply. Successful quotes use `Cache-Control: no-store`.
+
+Request: `{items:[{productId,variantId?,quantity}]}`. Product IDs must be UUIDs (normalized case-insensitively); only `variantId: "default"` is supported and is the default when omitted. Quantities are JSON integers from 1 through 999. Accepts up to 100 distinct products; duplicates are rejected, including differently cased UUIDs. Empty carts are valid. Unknown fields, including prices, totals and customer IDs, and all query parameters are rejected.
+
+Success: HTTP 200 `{success:true,data:{items,subtotal,total}}`. Each item contains `productId,variantId,name,image,quantity,unitPrice,total`, in request order. Image is the first stored image by ascending position or `null`. All prices and totals are nonnegative safe integer kobo recalculated from current server prices. `subtotal` is the sum of line totals and `total` equals `subtotal`; shipping, tax, discounts and payment fees are not calculated. Empty carts return empty items and zero totals.
+
+Only published products in active categories can be quoted. A repeatable-read transaction provides consistent product and image data. If any line is unavailable, the entire quote returns HTTP 409 `CART_UNAVAILABLE`, with indexed `fieldErrors` such as `body.items.0.productId: ["Product unavailable"]` or `body.items.1.quantity: ["Only 2 available"]`. Missing, unpublished and inactive-category products have identical errors. No partial quote or hidden product details are returned. Availability errors take precedence over total overflow.
+
+Invalid input returns 400 `VALIDATION_ERROR`; totals outside the safe integer range return 400 `CART_TOTAL_TOO_LARGE`. Missing/invalid client headers return 403 `CLIENT_HEADER_REQUIRED`, malformed JSON returns 400, oversized bodies return 413, throttling returns 429 and unexpected failures return sanitized 500 envelopes. OpenAPI is generated from the request and response zod schemas.
+
+Quotes are advisory snapshots without a persisted ID, expiry guarantee or stock reservation. Cart editing stays local. M4 checkout must re-read prices and availability and enforce stock atomically; it must never trust this quote or client totals as order authority. No frontend changes, database migrations, variants, promotions, delivery or order persistence are included in M3.

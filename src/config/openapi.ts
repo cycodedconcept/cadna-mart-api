@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cartPaths } from '@/modules/cart/cart.openapi.js';
 import { cataloguePaths } from '@/modules/catalogue/catalogue.openapi.js';
 import { authPaths } from '@/modules/auth/auth.openapi.js';
 import { cookieName } from '@/modules/auth/auth.session.js';
@@ -26,6 +27,7 @@ export const openapi = {
   paths: {
     ...authPaths,
     ...cataloguePaths,
+    ...cartPaths,
     '/api/v1/health': {
       get: {
         tags: ['Health'],
