@@ -40,6 +40,7 @@ model User {
   resets        PasswordReset[]
   challenges    MfaChallenge[]
   recoveryCodes RecoveryCode[]
+  orders        Order[]
 
   @@map("users")
 }
@@ -168,4 +169,55 @@ model ProductSpecification {
 
   @@id([productId, name])
   @@map("product_specifications")
+}
+
+model Order {
+  id             String      @id @default(uuid()) @db.Char(36)
+  customerId     String      @db.Char(36)
+  customer       User        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  reference      String      @unique @db.VarChar(42)
+  idempotencyKey String      @db.Char(36)
+  requestHash    String      @db.Char(64)
+  status         OrderStatus @default(pending)
+  fullName       String      @db.VarChar(120)
+  email          String      @db.VarChar(254)
+  phone          String      @db.VarChar(32)
+  address        String      @db.VarChar(500)
+  city           String      @db.VarChar(120)
+  state          String      @db.VarChar(120)
+  instructions   String      @db.VarChar(1000)
+  subtotal       BigInt      @db.UnsignedBigInt
+  total          BigInt      @db.UnsignedBigInt
+  createdAt      DateTime    @default(now())
+  items          OrderItem[]
+
+  @@unique([customerId, idempotencyKey])
+  @@index([customerId, createdAt, id])
+  @@map("orders")
+}
+
+enum OrderStatus {
+  pending
+  processing
+  shipped
+  delivered
+  cancelled
+}
+
+// Product identifiers are historical snapshots, intentionally not foreign keys.
+model OrderItem {
+  orderId   String  @db.Char(36)
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  position  Int     @db.UnsignedInt
+  productId String  @db.Char(36)
+  variantId String  @db.VarChar(32)
+  name      String  @db.VarChar(255)
+  image     String? @db.VarChar(2048)
+  quantity  Int     @db.UnsignedInt
+  unitPrice BigInt  @db.UnsignedBigInt
+  total     BigInt  @db.UnsignedBigInt
+
+  @@id([orderId, position])
+  @@unique([orderId, productId])
+  @@map("order_items")
 }

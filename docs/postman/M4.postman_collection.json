@@ -1,0 +1,478 @@
+{
+  "info": {
+    "name": "CADNA Mart \u2014 M4 orders",
+    "description": "Local checkout examples. Requires an existing customer and published in-stock product. Writes real orders and decrements stock. Keep cookie jar enabled; run in order. First Create expects 201; clear idempotencyKey for a new order, or use Replay for the same order. Payment and stock release are outside M4.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "csrfToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "productId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderTotal",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "idempotencyKey",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Login \u2014 save customer cookie and CSRF token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response envelope\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"csrfToken\", pm.response.json().data.csrfToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products \u2014 select first in-stock product",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/products?available=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response envelope\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "const product = pm.response.json().data.items[0];",
+              "pm.test(\"Published in-stock product exists\", () => pm.expect(product).to.be.an(\"object\"));",
+              "pm.collectionVariables.set(\"productId\", product ? product.id : \"\");"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create order \u2014 allocates stock",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get(\"idempotencyKey\")) pm.collectionVariables.set(\"idempotencyKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Response envelope\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "if (pm.response.code === 201) {",
+              "  const order = pm.response.json().data;",
+              "  pm.collectionVariables.set(\"orderId\", order.id);",
+              "  pm.collectionVariables.set(\"orderTotal\", String(order.total));",
+              "  pm.test(\"Pending order with server totals\", () => { pm.expect(order.status).to.eql(\"pending\"); pm.expect(order.total).to.eql(order.subtotal); pm.expect(order.total).to.eql(order.items.reduce((sum, line) => sum + line.total, 0)); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Replay \u2014 same order, no extra stock decrement",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response envelope\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.test(\"Same order and total\", () => { const order = pm.response.json().data; pm.expect(order.id).to.eql(pm.collectionVariables.get(\"orderId\")); pm.expect(String(order.total)).to.eql(pm.collectionVariables.get(\"orderTotal\")); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order history",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders?page=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order detail",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders/{{orderId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response envelope\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.test(\"Owned order\", () => pm.expect(pm.response.json().data.id).to.eql(pm.collectionVariables.get(\"orderId\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Changed payload with reused key \u2014 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(409));",
+              "pm.test(\"Response envelope\", () => pm.expect(pm.response.json().success).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Empty cart \u2014 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": []\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Response envelope\", () => pm.expect(pm.response.json().success).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing idempotency key \u2014 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Response envelope\", () => pm.expect(pm.response.json().success).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing CSRF \u2014 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(403));",
+              "pm.test(\"Response envelope\", () => pm.expect(pm.response.json().success).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid page \u2014 400",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders?page=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Response envelope\", () => pm.expect(pm.response.json().success).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing order \u2014 404",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders/00000000-0000-4000-8000-000000000000"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Response envelope\", () => pm.expect(pm.response.json().success).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -8,6 +8,7 @@ export function validate(schema: z.ZodType): RequestHandler {
       body: req.body,
       query: req.query,
       params: req.params,
+      headers: req.headers,
     });
     if (!parsed.success) {
       const fields: Record<string, string[]> = {};

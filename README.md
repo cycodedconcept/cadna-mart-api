@@ -1,6 +1,6 @@
 # CADNA Mart API
 
-Milestones 0–3: Node.js 22+, Express 5, strict TypeScript, Prisma 6.19.3, MariaDB, zod, Vitest and Supertest.
+Milestones 0–4: Node.js 22+, Express 5, strict TypeScript, Prisma 6.19.3, MariaDB, zod, Vitest and Supertest.
 
 ## Local setup with XAMPP
 
@@ -37,7 +37,7 @@ Errors have `{ success: false, message, code, fieldErrors }`. Health returns `{ 
 - `npm run db:migrate -- --name <change>`: author a development migration.
 - `npm run db:deploy`: apply committed migrations.
 
-Tests deploy migrations to `DATABASE_URL_TEST`, delete catalogue, authentication and settings rows before each integration test and after the suite, and disconnect. They never reset the development schema. Use a disposable test database: all its catalogue, authentication and settings data is removed. A missing server is a test failure. CI runs MariaDB 10.11 and the complete validation command.
+Tests deploy migrations to `DATABASE_URL_TEST`, delete orders, catalogue, authentication and settings rows before each integration test and after the suite, and disconnect. They never reset the development schema. Use a disposable test database: all its order, catalogue, authentication and settings data is removed. A missing server is a test failure. CI runs MariaDB 10.11 and the complete validation command.
 
 Husky runs lint-staged before commits, conventional commit validation for commit messages and full validation before pushes. Project policy is **never push**. `npm ci` installs hooks automatically in a Git checkout.
 
@@ -64,3 +64,11 @@ Import `docs/postman/M2.postman_collection.json` into Postman. Its collection va
 ## Cart quotes
 
 M3 adds `POST /api/v1/cart/quote`. Send `X-CADNA-Client: web` and JSON `{"items":[{"productId":"<product UUID>","quantity":2}]}`; no login is required. The server checks publication and stock, and calculates integer-kobo totals from current prices. Only the `default` variant is supported. Empty carts return zero totals; unavailable lines return 409 with indexed errors. Quotes do not reserve stock or include delivery fees. See [M3 contracts](docs/api-contract.md) and [M3 report](docs/milestones/M3.md).
+
+## Orders and checkout
+
+M4 adds authenticated `POST /api/v1/orders`, `GET /api/v1/orders` and `GET /api/v1/orders/:id`. Apply the committed orders migration with `npm run db:deploy` before using them. Checkout accepts delivery/contact `customer` and M3-style `items`, requires the customer cookie, `X-CADNA-Client: web`, `X-CSRF-Token` and a UUID `Idempotency-Key`, and recalculates prices from the current catalogue. The order and stock decrements commit atomically. First creation returns 201; retry the same parsed body/key for 200 without creating another order. Changed input with the same key returns 409.
+
+Orders retain contact and product snapshots and are visible only to their owner. History is paginated at 20 per page. Orders start pending; total equals subtotal. Stock remains allocated indefinitely in M4: payment, delivery fees, cancellation/expiry and stock release are future work and must be resolved before production checkout.
+
+Import `docs/postman/M4.postman_collection.json`. Set `email` and `password` to an existing local customer account. Run Login, then Products to select an in-stock published product (or supply `productId` yourself). Create order generates an idempotency key if absent and saves the order ID. Replay, history and detail requests reuse the same variables. Clear `idempotencyKey` to intentionally create another order. These requests create real records and consume stock in whichever API your `baseUrl` targets; use local development data. See [M4 contracts](docs/api-contract.md) and [M4 report](docs/milestones/M4.md).
