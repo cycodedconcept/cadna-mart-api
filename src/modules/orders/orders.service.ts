@@ -11,6 +11,8 @@ export function present(order: repository.StoredOrder) {
     customerId,
     reference,
     status,
+    paymentStatus,
+    paidAt,
     createdAt,
     fullName,
     email,
@@ -26,6 +28,8 @@ export function present(order: repository.StoredOrder) {
     reference,
     status,
     createdAt: createdAt.toISOString(),
+    paymentStatus,
+    paidAt: paidAt?.toISOString() ?? null,
     customer: { fullName, email, phone, address, city, state, instructions },
     delivery: { address, city, state },
     items: order.items.map(

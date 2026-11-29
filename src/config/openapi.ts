@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paymentPaths } from '@/modules/payments/payments.openapi.js';
 import { orderPaths } from '@/modules/orders/orders.openapi.js';
 import { cartPaths } from '@/modules/cart/cart.openapi.js';
 import { cataloguePaths } from '@/modules/catalogue/catalogue.openapi.js';
@@ -30,6 +31,7 @@ export const openapi = {
     ...cataloguePaths,
     ...cartPaths,
     ...orderPaths,
+    ...paymentPaths,
     '/api/v1/health': {
       get: {
         tags: ['Health'],

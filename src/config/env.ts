@@ -27,6 +27,27 @@ export const envSchema = z
       .transform((v) => v === 'true'),
     SMTP_USER: z.string().optional(),
     SMTP_PASSWORD: z.string().optional(),
+    PAYSTACK_SECRET_KEY: z
+      .string()
+      .regex(/^sk_(test|live)_[a-zA-Z0-9]+$/)
+      .optional(),
+    PAYSTACK_WEBHOOK_SECRET: z
+      .string()
+      .regex(/^whsec_[a-zA-Z0-9_-]+$/)
+      .optional(),
+    PAYSTACK_CALLBACK_URL: z
+      .string()
+      .url()
+      .refine((value) => {
+        const url = new URL(value);
+        return (
+          ['http:', 'https:'].includes(url.protocol) &&
+          !url.username &&
+          !url.password &&
+          !url.hash
+        );
+      }, 'Expected HTTP callback URL without credentials or fragment')
+      .optional(),
     DATABASE_URL: databaseUrl,
     DATABASE_URL_TEST: databaseUrl.optional(),
     CORS_ORIGINS: z
@@ -61,7 +82,28 @@ export const envSchema = z
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
   })
   .superRefine((value, ctx) => {
+    if (!!value.PAYSTACK_SECRET_KEY !== !!value.PAYSTACK_CALLBACK_URL)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PAYSTACK_CALLBACK_URL'],
+        message: 'Provide both Paystack API key and callback URL',
+      });
+    if (value.PAYSTACK_WEBHOOK_SECRET && !value.PAYSTACK_SECRET_KEY)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PAYSTACK_WEBHOOK_SECRET'],
+        message: 'Paystack API key required',
+      });
     if (value.NODE_ENV === 'production') {
+      if (
+        value.PAYSTACK_CALLBACK_URL &&
+        !value.PAYSTACK_CALLBACK_URL.startsWith('https://')
+      )
+        ctx.addIssue({
+          code: 'custom',
+          path: ['PAYSTACK_CALLBACK_URL'],
+          message: 'HTTPS required',
+        });
       for (const key of ['APP_URL', 'ADMIN_APP_URL'] as const) {
         if (!value[key].startsWith('https://'))
           ctx.addIssue({

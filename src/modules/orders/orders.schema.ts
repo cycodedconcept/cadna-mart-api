@@ -60,6 +60,8 @@ export const orderSchema = quoteSchema.extend({
     'delivered',
     'cancelled',
   ]),
+  paymentStatus: z.enum(['unpaid', 'paid']),
+  paidAt: z.iso.datetime().nullable(),
   customer: customerBody,
   delivery: z.object({
     address: z.string(),

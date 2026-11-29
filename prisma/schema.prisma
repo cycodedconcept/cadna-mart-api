@@ -172,24 +172,27 @@ model ProductSpecification {
 }
 
 model Order {
-  id             String      @id @default(uuid()) @db.Char(36)
-  customerId     String      @db.Char(36)
-  customer       User        @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  reference      String      @unique @db.VarChar(42)
-  idempotencyKey String      @db.Char(36)
-  requestHash    String      @db.Char(64)
-  status         OrderStatus @default(pending)
-  fullName       String      @db.VarChar(120)
-  email          String      @db.VarChar(254)
-  phone          String      @db.VarChar(32)
-  address        String      @db.VarChar(500)
-  city           String      @db.VarChar(120)
-  state          String      @db.VarChar(120)
-  instructions   String      @db.VarChar(1000)
-  subtotal       BigInt      @db.UnsignedBigInt
-  total          BigInt      @db.UnsignedBigInt
-  createdAt      DateTime    @default(now())
+  id             String             @id @default(uuid()) @db.Char(36)
+  customerId     String             @db.Char(36)
+  customer       User               @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  reference      String             @unique @db.VarChar(42)
+  idempotencyKey String             @db.Char(36)
+  requestHash    String             @db.Char(64)
+  status         OrderStatus        @default(pending)
+  fullName       String             @db.VarChar(120)
+  email          String             @db.VarChar(254)
+  phone          String             @db.VarChar(32)
+  address        String             @db.VarChar(500)
+  city           String             @db.VarChar(120)
+  state          String             @db.VarChar(120)
+  instructions   String             @db.VarChar(1000)
+  subtotal       BigInt             @db.UnsignedBigInt
+  total          BigInt             @db.UnsignedBigInt
+  createdAt      DateTime           @default(now())
   items          OrderItem[]
+  payment        Payment?
+  paymentStatus  OrderPaymentStatus @default(unpaid)
+  paidAt         DateTime?
 
   @@unique([customerId, idempotencyKey])
   @@index([customerId, createdAt, id])
@@ -220,4 +223,38 @@ model OrderItem {
   @@id([orderId, position])
   @@unique([orderId, productId])
   @@map("order_items")
+}
+
+enum OrderPaymentStatus {
+  unpaid
+  paid
+}
+
+enum PaymentStatus {
+  initializing
+  pending
+  failed
+  abandoned
+  review_required
+  succeeded
+}
+
+model Payment {
+  id               String        @id @default(uuid()) @db.Char(36)
+  orderId          String        @unique @db.Char(36)
+  order            Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  reference        String        @unique @db.VarChar(64)
+  amount           BigInt        @db.UnsignedBigInt
+  currency         String        @default("NGN") @db.Char(3)
+  mode             String        @db.VarChar(4)
+  status           PaymentStatus @default(initializing)
+  authorizationUrl String?       @db.VarChar(2048)
+  transactionId    String?       @unique @db.VarChar(20)
+  initToken        String?       @db.Char(36)
+  initLeaseUntil   DateTime?
+  paidAt           DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@map("payments")
 }
