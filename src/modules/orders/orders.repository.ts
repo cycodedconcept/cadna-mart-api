@@ -1,6 +1,9 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma.js';
-export const withItems = { items: { orderBy: { position: 'asc' as const } } };
+export const withItems = {
+  items: { orderBy: { position: 'asc' as const } },
+  shipments: { orderBy: { sellerId: 'asc' as const } },
+};
 export type StoredOrder = Prisma.OrderGetPayload<{ include: typeof withItems }>;
 export const findByKey = (customerId: string, idempotencyKey: string) =>
   prisma.order.findUnique({

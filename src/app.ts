@@ -1,4 +1,5 @@
 import express from 'express';
+import { deliveryRouter } from '@/modules/delivery/delivery.routes.js';
 import {
   paymentsRouter,
   paystackWebhookRouter,
@@ -59,6 +60,7 @@ export function createApp(
   app.use('/api/v1', catalogueRouter());
   app.use('/api/v1', cartRouter());
   app.use('/api/v1', paymentsRouter());
+  app.use('/api/v1', deliveryRouter());
   app.use('/api/v1', ordersRouter());
   app.use('/api/v1', authRouter());
   if ((options.mode ?? env.NODE_ENV) === 'development') {

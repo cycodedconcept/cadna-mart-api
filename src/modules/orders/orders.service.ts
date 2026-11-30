@@ -1,4 +1,13 @@
+import {
+  productPricing,
+  serviceProtectionFee,
+} from '@/modules/catalogue/catalogue.pricing.js';
 import { createHash, randomUUID } from 'node:crypto';
+import {
+  checkout as deliveryCheckout,
+  presentShipment,
+} from '@/modules/delivery/delivery.service.js';
+import { lockRequest } from '@/modules/delivery/delivery.repository.js';
 import { Prisma } from '@prisma/client';
 import { AppError } from '@/lib/errors.js';
 import { addKobo, kobo, multiplyKobo } from '@/lib/money.js';
@@ -43,6 +52,9 @@ export function present(order: repository.StoredOrder) {
         total: kobo(Number(total)),
       }),
     ),
+    deliveryFee: kobo(Number(order.deliveryFee)),
+    serviceProtectionFee: kobo(Number(order.serviceProtectionFee)),
+    shipments: order.shipments.map(presentShipment),
     subtotal: kobo(Number(order.subtotal)),
     total: kobo(Number(order.total)),
   };
@@ -74,11 +86,12 @@ export async function create(
           include: repository.withItems,
         });
         if (existing) return replay(existing, hash);
+        await lockRequest(tx, input.deliveryQuoteId);
         // Lock catalogue rows and their categories before reading price/publication/stock.
         // Stable product ordering reduces deadlocks; bounded retries handle shared-category contention.
         for (const id of input.items.map((item) => item.productId).sort()) {
           await tx.$queryRaw(
-            Prisma.sql`SELECT p.id FROM products p INNER JOIN categories c ON c.id = p.categoryId WHERE p.id = ${id} FOR UPDATE`,
+            Prisma.sql`SELECT p.id FROM products p INNER JOIN categories c ON c.id = p.categoryId LEFT JOIN sellers s ON s.id = p.sellerId WHERE p.id = ${id} FOR UPDATE`,
           );
         }
         // A concurrent identical request may have committed while we waited for its product locks.
@@ -94,7 +107,10 @@ export async function create(
                 ...visible,
                 id: { in: input.items.map((item) => item.productId) },
               },
-              include: { images: { orderBy: { position: 'asc' }, take: 1 } },
+              include: {
+                seller: true,
+                images: { orderBy: { position: 'asc' }, take: 1 },
+              },
             })
           ).map((product) => [product.id.toLowerCase(), product]),
         );
@@ -122,7 +138,8 @@ export async function create(
         try {
           items = input.items.map((line, position) => {
             const product = products.get(line.productId)!;
-            const unitPrice = kobo(Number(product.price));
+            const priced = productPricing(product.price, product.seller);
+            const unitPrice = priced.price;
             return {
               ...line,
               position,
@@ -130,6 +147,13 @@ export async function create(
               name: product.name,
               image: product.images[0]?.url ?? null,
               unitPrice: BigInt(unitPrice),
+              sellerId: product.sellerId,
+              sellerAmount: BigInt(
+                multiplyKobo(priced.sellerUnitAmount, line.quantity),
+              ),
+              commission: BigInt(
+                multiplyKobo(priced.commission, line.quantity),
+              ),
               total: BigInt(multiplyKobo(unitPrice, line.quantity)),
             };
           });
@@ -145,6 +169,32 @@ export async function create(
             );
           throw error;
         }
+        const delivery = await deliveryCheckout(
+          tx,
+          input.deliveryQuoteId,
+          input.deliveryQuoteVersion,
+          customerId,
+          input.items,
+          {
+            address: input.customer.address,
+            city: input.customer.city,
+            state: input.customer.state,
+          },
+        );
+        let total;
+        let protectionFee;
+        try {
+          protectionFee = serviceProtectionFee(Number(subtotal));
+          total = BigInt(
+            addKobo(Number(subtotal), protectionFee, delivery.deliveryFee),
+          );
+        } catch {
+          throw new AppError(
+            400,
+            'Order total exceeds supported money range',
+            'ORDER_TOTAL_TOO_LARGE',
+          );
+        }
         const order = await tx.order.create({
           data: {
             customerId,
@@ -153,7 +203,16 @@ export async function create(
             reference: `CADNA-${randomUUID()}`,
             ...input.customer,
             subtotal,
-            total: subtotal,
+            total,
+            deliveryFee: BigInt(delivery.deliveryFee),
+            serviceProtectionFee: BigInt(protectionFee),
+            deliveryRequestId: input.deliveryQuoteId,
+            shipments: {
+              create: delivery.shipments.map((snapshot) => ({
+                sellerId: snapshot.sellerId,
+                snapshot,
+              })),
+            },
             items: { create: items },
           },
           include: repository.withItems,
