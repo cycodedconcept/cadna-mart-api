@@ -1,4 +1,10 @@
 import express from 'express';
+import {
+  paymentsRouter,
+  paystackWebhookRouter,
+} from '@/modules/payments/payments.routes.js';
+import { ordersRouter } from '@/modules/orders/orders.routes.js';
+import { cartRouter } from '@/modules/cart/cart.routes.js';
 import { catalogueRouter } from '@/modules/catalogue/catalogue.routes.js';
 import { authRouter } from '@/modules/auth/auth.routes.js';
 import helmet from 'helmet';
@@ -47,9 +53,13 @@ export function createApp(
     }),
   );
   app.use('/api/v1', createRateLimiter(options.rateLimit));
+  app.use('/api/v1', paystackWebhookRouter());
   app.use(express.json({ limit: env.JSON_BODY_LIMIT }));
   app.use('/api/v1/health', healthRouter(options.probe));
   app.use('/api/v1', catalogueRouter());
+  app.use('/api/v1', cartRouter());
+  app.use('/api/v1', paymentsRouter());
+  app.use('/api/v1', ordersRouter());
   app.use('/api/v1', authRouter());
   if ((options.mode ?? env.NODE_ENV) === 'development') {
     app.get('/api/docs/openapi.json', (_req, res) => res.json(openapi));

@@ -11,4 +11,4 @@
 - Generate OpenAPI from zod schemas and update docs/api-contract.md as contracts become real.
 - Write `docs/milestones/M<n>.md` at the end of each milestone with scope, validation results and limitations.
 - Run `npm run validate` before completing work. Keep migrations and package-lock.json committed.
-- Use conventional commits. Never push.
+- Use conventional commits. After completing and validating each milestone, commit and push its branch to GitHub (user preference updated 2026-11-29).
