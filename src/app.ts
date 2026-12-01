@@ -1,4 +1,9 @@
 import express from 'express';
+import {
+  sellerRouter,
+  sellerUploadRouter,
+} from '@/modules/seller/seller.routes.js';
+import { managementRouter } from '@/modules/management/management.routes.js';
 import { deliveryRouter } from '@/modules/delivery/delivery.routes.js';
 import {
   paymentsRouter,
@@ -55,6 +60,7 @@ export function createApp(
   );
   app.use('/api/v1', createRateLimiter(options.rateLimit));
   app.use('/api/v1', paystackWebhookRouter());
+  app.use('/api/v1', sellerUploadRouter());
   app.use(express.json({ limit: env.JSON_BODY_LIMIT }));
   app.use('/api/v1/health', healthRouter(options.probe));
   app.use('/api/v1', catalogueRouter());
@@ -62,6 +68,8 @@ export function createApp(
   app.use('/api/v1', paymentsRouter());
   app.use('/api/v1', deliveryRouter());
   app.use('/api/v1', ordersRouter());
+  app.use('/api/v1', sellerRouter());
+  app.use('/api/v1', managementRouter());
   app.use('/api/v1', authRouter());
   if ((options.mode ?? env.NODE_ENV) === 'development') {
     app.get('/api/docs/openapi.json', (_req, res) => res.json(openapi));

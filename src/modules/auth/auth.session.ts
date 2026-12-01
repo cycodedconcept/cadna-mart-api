@@ -59,7 +59,7 @@ export function authenticate(admin: boolean): RequestHandler {
       throw new AppError(401, 'Authentication required', 'UNAUTHENTICATED');
     if (
       admin
-        ? session.user.role === 'CUSTOMER' || !session.mfaVerified
+        ? !adminRoles.includes(session.user.role) || !session.mfaVerified
         : session.user.role !== 'CUSTOMER'
     )
       throw new AppError(403, 'Access denied', 'FORBIDDEN');

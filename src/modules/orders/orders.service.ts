@@ -220,7 +220,10 @@ export async function create(
         for (const item of items) {
           const changed = await tx.product.updateMany({
             where: { id: item.productId, stock: { gte: item.quantity } },
-            data: { stock: { decrement: item.quantity } },
+            data: {
+              stock: { decrement: item.quantity },
+              version: { increment: 1 },
+            },
           });
           if (changed.count !== 1)
             throw new AppError(

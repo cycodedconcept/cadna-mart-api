@@ -18,7 +18,7 @@ import {
   dummyPassword,
   seal,
 } from './auth.crypto.js';
-import { newSession } from './auth.session.js';
+import { newSession, adminRoles } from './auth.session.js';
 import type { registerBody, profileBody } from './auth.schema.js';
 export async function register(data: z.infer<typeof registerBody>) {
   const passwordHash = await hashPassword(data.password);
@@ -41,7 +41,7 @@ export async function register(data: z.infer<typeof registerBody>) {
 export async function credentials(
   email: string,
   password: string,
-  admin: boolean,
+  admin: boolean | 'seller',
 ) {
   await throttle('login', email);
   const user = await authDb.user.findUnique({ where: { email } });
@@ -53,7 +53,11 @@ export async function credentials(
     !valid ||
     !user ||
     !user.active ||
-    (admin ? user.role === 'CUSTOMER' : user.role !== 'CUSTOMER')
+    (admin === 'seller'
+      ? user.role !== 'SELLER'
+      : admin
+        ? !adminRoles.includes(user.role)
+        : user.role !== 'CUSTOMER')
   )
     throw invalidCredentials();
   return user;
@@ -76,13 +80,17 @@ export async function customerLogin(email: string, password: string) {
   });
   return { user, session };
 }
-export async function forgotPassword(email: string, admin: boolean) {
+export async function forgotPassword(email: string, admin: boolean | 'seller') {
   await throttle('reset-request', email, 5);
   const user = await authDb.user.findUnique({ where: { email } });
   if (
     !user ||
     !user.active ||
-    (admin ? user.role === 'CUSTOMER' : user.role !== 'CUSTOMER')
+    (admin === 'seller'
+      ? user.role !== 'SELLER'
+      : admin
+        ? !adminRoles.includes(user.role)
+        : user.role !== 'CUSTOMER')
   )
     return;
   const raw = opaqueToken();
@@ -90,7 +98,11 @@ export async function forgotPassword(email: string, admin: boolean) {
   const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
   const url = new URL(
     '/reset-password',
-    admin ? env.ADMIN_APP_URL : env.APP_URL,
+    admin === 'seller'
+      ? env.SELLER_APP_URL
+      : admin
+        ? env.ADMIN_APP_URL
+        : env.APP_URL,
   );
   url.hash = new URLSearchParams({ token: raw }).toString();
   await authDb.$transaction(async (tx) => {
@@ -127,7 +139,7 @@ export async function forgotPassword(email: string, admin: boolean) {
 export async function resetPassword(
   raw: string,
   password: string,
-  admin: boolean,
+  admin: boolean | 'seller',
 ) {
   const reset = await authDb.passwordReset.findUnique({
     where: { tokenHash: digest(raw) },
@@ -140,7 +152,11 @@ export async function resetPassword(
     reset.expiresAt <= new Date() ||
     !reset.user.active ||
     reset.authVersion !== reset.user.authVersion ||
-    (admin ? reset.user.role === 'CUSTOMER' : reset.user.role !== 'CUSTOMER')
+    (admin === 'seller'
+      ? reset.user.role !== 'SELLER'
+      : admin
+        ? !adminRoles.includes(reset.user.role)
+        : reset.user.role !== 'CUSTOMER')
   )
     throw invalid();
   const passwordHash = await hashPassword(password);

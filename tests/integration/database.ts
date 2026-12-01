@@ -18,7 +18,9 @@ export async function resetTestDatabase() {
     prisma.productSpecification.deleteMany(),
     prisma.productImage.deleteMany(),
     prisma.product.deleteMany(),
-    prisma.seller.deleteMany(),
+    prisma.sellerImage.deleteMany(),
+    prisma.sellerInvitation.deleteMany(),
+
     prisma.category.deleteMany(),
     prisma.mailJob.deleteMany(),
     prisma.authThrottle.deleteMany(),
@@ -27,6 +29,7 @@ export async function resetTestDatabase() {
     prisma.mfaChallenge.deleteMany(),
     prisma.recoveryCode.deleteMany(),
     prisma.user.deleteMany(),
+    prisma.seller.deleteMany(),
     prisma.setting.deleteMany(),
   ]);
 }
