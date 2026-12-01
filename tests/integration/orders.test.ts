@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import {
+  checkoutQuote,
+  deliverySetup,
+  deliveryFee,
+  fixtureSellerId,
+} from './delivery-fixtures.js';
+import {
   beforeAll,
   beforeEach,
   afterEach,
@@ -22,7 +28,12 @@ beforeAll(() => {
   migrateTestDatabase();
   migrated = true;
 });
-beforeEach(resetTestDatabase);
+const quotes = new Map<string, Promise<Record<string, unknown>>>();
+beforeEach(async () => {
+  quotes.clear();
+  await resetTestDatabase();
+  await deliverySetup();
+});
 afterEach(() => vi.restoreAllMocks());
 afterAll(async () => {
   try {
@@ -62,6 +73,7 @@ type Login = Awaited<ReturnType<typeof session>>;
 async function product(price = 12345n, stock = 10) {
   return prisma.product.create({
     data: {
+      seller: { connect: { id: fixtureSellerId } },
       name: 'Product',
       description: 'Description',
       price,
@@ -87,14 +99,37 @@ const body = (id: string = randomUUID(), quantity = 1) => ({
   customer,
   items: [{ productId: id, quantity }],
 });
-const post = (login: Login, value: object, key: string = randomUUID()) =>
-  request(app)
+const post = async (
+  login: Login,
+  value: object,
+  key: string = randomUUID(),
+) => {
+  const cacheKey = login.user.id + key.toLowerCase();
+  if (!quotes.has(cacheKey))
+    quotes.set(
+      cacheKey,
+      checkoutQuote(login.user.id, value as Record<string, unknown>),
+    );
+  const saved = await quotes.get(cacheKey)!;
+  const augmented = {
+    ...value,
+    ...(saved.deliveryQuoteId
+      ? {
+          deliveryQuoteId: saved.deliveryQuoteId,
+          deliveryQuoteVersion: saved.deliveryQuoteVersion,
+        }
+      : {}),
+  };
+  const response = await request(app)
     .post('/api/v1/orders')
     .set('Cookie', login.cookie)
     .set('X-CADNA-Client', 'web')
     .set('X-CSRF-Token', login.csrf)
     .set('Idempotency-Key', key)
-    .send(value);
+    .send(augmented);
+  if (response.status >= 400) quotes.delete(cacheKey);
+  return response;
+};
 const get = (login: Login, path = '') =>
   request(app).get(`/api/v1/orders${path}`).set('Cookie', login.cookie);
 it('creates a pending order from fresh prices and immutable snapshots in request order', async () => {
@@ -115,8 +150,10 @@ it('creates a pending order from fresh prices and immutable snapshots in request
   expect(order).toMatchObject({
     customerId: login.user.id,
     status: 'pending',
-    subtotal: 230,
-    total: 230,
+    subtotal: 253,
+    serviceProtectionFee: 8,
+    total: 261 + deliveryFee,
+    deliveryFee,
     customer,
     delivery: {
       address: customer.address,
@@ -130,8 +167,8 @@ it('creates a pending order from fresh prices and immutable snapshots in request
   ).toEqual([b.id, a.id]);
   expect(order.items[1]).toMatchObject({
     image: 'https://example.test/1.png',
-    unitPrice: 100,
-    total: 200,
+    unitPrice: 110,
+    total: 220,
     variantId: 'default',
   });
   expect(response.headers['cache-control']).toBe('no-store');
@@ -147,7 +184,10 @@ it('creates a pending order from fresh prices and immutable snapshots in request
 it('supports null images, free products, exact stock and maximum safe total', async () => {
   const login = await session();
   const a = await product(0n, 999);
-  const b = await product(BigInt(Number.MAX_SAFE_INTEGER), 1);
+  const maxSubtotal =
+    (BigInt(Number.MAX_SAFE_INTEGER - deliveryFee) * 100n) / 103n;
+  const base = (maxSubtotal * 10n) / 11n;
+  const b = await product(base, 1);
   await prisma.productImage.deleteMany();
   const response = await post(login, {
     customer,
@@ -157,7 +197,11 @@ it('supports null images, free products, exact stock and maximum safe total', as
     ],
   });
   expect(response.status).toBe(201);
-  expect(response.body.data.total).toBe(Number.MAX_SAFE_INTEGER);
+  const consumer = base + (base + 9n) / 10n;
+  const expected =
+    consumer + (consumer * 3n + 99n) / 100n + BigInt(deliveryFee);
+  expect(response.body.data.total).toBe(Number(expected));
+  expect(response.body.data.total).toBeLessThanOrEqual(Number.MAX_SAFE_INTEGER);
   expect(response.body.data.items[0].image).toBeNull();
   expect(await prisma.product.count({ where: { stock: 0 } })).toBe(2);
 });
@@ -489,11 +533,13 @@ it('paginates deterministically with 20 orders per page and clamps high pages', 
   await post(login, body(p.id));
   const original = await prisma.order.findFirstOrThrow();
   const {
+    deliveryRequestId: _deliveryRequestId,
     id: _id,
     reference: _reference,
     idempotencyKey: _key,
     ...copy
   } = original;
+  void _deliveryRequestId;
   void _id;
   void _reference;
   void _key;

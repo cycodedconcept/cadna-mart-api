@@ -59,7 +59,7 @@ it('quotes an empty guest cart without a session or CSRF token', async () => {
   expect(response.status).toBe(200);
   expect(response.body).toEqual({
     success: true,
-    data: { items: [], subtotal: 0, total: 0 },
+    data: { items: [], subtotal: 0, serviceProtectionFee: 0, total: 0 },
   });
   expect(response.headers['cache-control']).toBe('no-store');
 });
@@ -102,17 +102,18 @@ it('uses current server prices, request order and first ordered image without ch
       },
     ],
     subtotal: 24720,
-    total: 24720,
+    serviceProtectionFee: 742,
+    total: 25462,
   });
   expect(
     (await prisma.product.findUniqueOrThrow({ where: { id: a.id } })).stock,
   ).toBe(10);
   await prisma.product.update({ where: { id: a.id }, data: { price: 100n } });
-  expect((await post({ items: [line(a.id, 2)] })).body.data.total).toBe(200);
+  expect((await post({ items: [line(a.id, 2)] })).body.data.total).toBe(206);
 });
 it('accepts free products, exact stock and the maximum safe total', async () => {
   const free = await product(0n, 999);
-  const max = await product(BigInt(Number.MAX_SAFE_INTEGER), 1);
+  const max = await product(8744853645379602n, 1);
   const response = await post({ items: [line(free.id, 999), line(max.id)] });
   expect(response.status).toBe(200);
   expect(response.body.data.total).toBe(Number.MAX_SAFE_INTEGER);

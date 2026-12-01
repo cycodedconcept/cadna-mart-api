@@ -1,9 +1,14 @@
+import {
+  productPricing,
+  serviceProtectionFee,
+} from '@/modules/catalogue/catalogue.pricing.js';
 import { AppError } from '@/lib/errors.js';
-import { addKobo, kobo, multiplyKobo } from '@/lib/money.js';
+import { addKobo, multiplyKobo } from '@/lib/money.js';
 import { quoteProducts } from './cart.repository.js';
 import type { CartLine } from './cart.schema.js';
 export async function quote(lines: CartLine[]) {
-  if (!lines.length) return { items: [], subtotal: 0, total: 0 };
+  if (!lines.length)
+    return { items: [], subtotal: 0, serviceProtectionFee: 0, total: 0 };
   const products = new Map(
     (await quoteProducts(lines.map((line) => line.productId))).map(
       (product) => [product.id.toLowerCase(), product],
@@ -29,7 +34,7 @@ export async function quote(lines: CartLine[]) {
   try {
     const items = lines.map((line) => {
       const product = products.get(line.productId)!;
-      const unitPrice = kobo(Number(product.price));
+      const unitPrice = productPricing(product.price, product.seller).price;
       return {
         ...line,
         productId: product.id,
@@ -40,7 +45,13 @@ export async function quote(lines: CartLine[]) {
       };
     });
     const subtotal = addKobo(...items.map((item) => item.total));
-    return { items, subtotal, total: subtotal };
+    const fee = serviceProtectionFee(subtotal);
+    return {
+      items,
+      subtotal,
+      serviceProtectionFee: fee,
+      total: addKobo(subtotal, fee),
+    };
   } catch (error) {
     if (error instanceof RangeError)
       throw new AppError(

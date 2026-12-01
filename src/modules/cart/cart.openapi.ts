@@ -14,7 +14,7 @@ export const cartPaths = {
         'Calculate a guest cart quote in integer kobo; no stock reservation',
       security: [],
       description:
-        'Up to 100 distinct products, 1–999 units each. Only default variants. Empty carts total zero. Unavailable lines fail the whole quote with indexed fieldErrors. Total equals subtotal; delivery, tax and payment are not calculated.',
+        'Up to 100 distinct products, 1–999 units each. Only default variants. Empty carts total zero. Unavailable lines fail the whole quote with indexed fieldErrors. Total is subtotal plus the 3% consumer service and protection fee. Seller-aware prices include MBZ markup; delivery requires a separate quote.',
       parameters: [
         {
           name: 'X-CADNA-Client',

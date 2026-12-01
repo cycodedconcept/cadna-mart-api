@@ -1,0 +1,759 @@
+{
+  "info": {
+    "name": "CADNA Mart \u2014 M6 delivery and fulfilment",
+    "description": "Apply migrations and seed sellers. Set customer/admin credentials, productId and approved commission/adjustment modes. Keep cookies enabled. Admin must have SUPER_ADMIN or OPERATIONS_LEAD role and complete MFA. First configure rates/assign products, then request and price delivery, checkout, complete Paystack payment via M5, and dispatch/deliver. Example routes are not verified real-world distances. Use local/test data. Do not run all requests blindly: MFA and payment require manual steps.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "csrfToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "challengeToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "totpCode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminCsrfToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "productId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sellerId",
+      "value": "c6d10000-0000-4000-8000-000000000002",
+      "type": "string"
+    },
+    {
+      "key": "commissionMode",
+      "value": "deduct",
+      "type": "string"
+    },
+    {
+      "key": "adjustmentMode",
+      "value": "once",
+      "type": "string"
+    },
+    {
+      "key": "pricingVersion",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "deliveryQuoteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deliveryQuoteVersion",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "pickupAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "idempotencyKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "shipmentId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Customer login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"csrfToken\", pm.response.json().data.csrfToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin login \u2014 starts MFA",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/auth/login",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"challengeToken\", pm.response.json().data.challengeToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Optional first MFA enrollment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/auth/mfa/enroll",
+        "description": "Only run when admin login returns enrollmentRequired=true. Add the returned secret to an authenticator. Otherwise skip this request.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"challengeToken\": \"{{challengeToken}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin MFA verification",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/auth/mfa/verify",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"challengeToken\": \"{{challengeToken}}\",\n  \"code\": \"{{totpCode}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"adminCsrfToken\", pm.response.json().data.csrfToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Onboarded sellers \u2014 CSI Lagos only",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/admin/delivery/sellers",
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));",
+              "pm.test(\"CSI pickup is Lagos\", () => { const seller = pm.response.json().data.find(s => s.code === \"csi-grocery\"); pm.expect(seller.pickupAddress).to.include(\"Doherty\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assign existing product to CSI",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{adminCsrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/delivery/products/{{productId}}/seller",
+        "description": "Use an existing published product UUID. This changes its seller assignment.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sellerId\": \"{{sellerId}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read pricing version",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/admin/delivery/pricing",
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Configured or not configured\", () => pm.expect([200,503]).to.include(pm.response.code));",
+              "pm.collectionVariables.set(\"pricingVersion\", pm.response.code === 200 ? pm.response.json().data.version : 0);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Configure document rates \u2014 choose business modes first",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{adminCsrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/delivery/pricing",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": {{pricingVersion}},\n  \"rules\": {\n    \"baseFare\": 105000,\n    \"perKm\": 12500,\n    \"perMinute\": 4500,\n    \"minimumFare\": 150000,\n    \"adjustmentFee\": 50000,\n    \"commissionBps\": 1000,\n    \"commissionMode\": \"{{commissionMode}}\",\n    \"adjustmentMode\": \"{{adjustmentMode}}\",\n    \"quoteValidityMinutes\": 30\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (![\"add\",\"deduct\"].includes(pm.collectionVariables.get(\"commissionMode\")) || ![\"once\",\"per_category\"].includes(pm.collectionVariables.get(\"adjustmentMode\"))) throw new Error(\"Set the approved commissionMode and adjustmentMode before configuring prices.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"pricingVersion\", pm.response.json().data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer delivery request",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/delivery/requests",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"destination\": {\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"deliveryQuoteId\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operations quote queue",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/admin/delivery/requests?page=1",
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operations prices route \u2014 trusted measurements",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{adminCsrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/delivery/requests/{{deliveryQuoteId}}/quote",
+        "description": "Example route measurements only. Operations must verify actual distance, duration and delivery eligibility before a real quote.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"routes\": [\n    {\n      \"sellerId\": \"{{sellerId}}\",\n      \"distanceMeters\": 10000,\n      \"durationSeconds\": 1200,\n      \"pickupAt\": \"{{pickupAt}}\",\n      \"toll\": false,\n      \"parking\": false,\n      \"feeLocation\": \"none\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get(\"pickupAt\")) { const d = new Date(); d.setUTCDate(d.getUTCDate()+1); d.setUTCHours(12,0,0,0); while ([0,6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate()+1); pm.collectionVariables.set(\"pickupAt\", d.toISOString()); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"deliveryQuoteVersion\", pm.response.json().data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer reads priced request",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/delivery/requests/{{deliveryQuoteId}}",
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Checkout includes delivery before Paystack",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deliveryQuoteId\": \"{{deliveryQuoteId}}\",\n  \"deliveryQuoteVersion\": {{deliveryQuoteVersion}},\n  \"customer\": {\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get(\"idempotencyKey\")) pm.collectionVariables.set(\"idempotencyKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) { const order = pm.response.json().data; pm.collectionVariables.set(\"orderId\", order.id); pm.collectionVariables.set(\"shipmentId\", order.shipments[0].id); pm.test(\"Grand total includes delivery\", () => pm.expect(order.total).to.eql(order.subtotal+order.serviceProtectionFee+order.deliveryFee)); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer shipment tracking",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders/{{orderId}}/shipments",
+        "description": "Complete payment through the M5 collection before the dispatch request."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operations shipment view",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/admin/delivery/orders/{{orderId}}/shipments",
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dispatch paid shipment",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{adminCsrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/delivery/shipments/{{shipmentId}}",
+        "description": "Requires paid order. This records real fulfilment state; use local/test data.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"shipped\",\n  \"carrier\": \"Manual Dispatch\",\n  \"trackingReference\": \"CADNA-TEST-TRACK-001\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Record delivery",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{adminCsrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/delivery/shipments/{{shipmentId}}",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"delivered\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject customer-supplied distance \u2014 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/delivery/requests",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"destination\": {\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\"\n  },\n  \"distanceMeters\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

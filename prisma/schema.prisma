@@ -24,23 +24,24 @@ enum Role {
 }
 
 model User {
-  id            String          @id @default(uuid()) @db.Char(36)
-  email         String          @unique @db.VarChar(254)
-  fullName      String          @db.VarChar(120)
-  phone         String          @default("") @db.VarChar(32)
-  passwordHash  String          @db.VarChar(255)
-  role          Role            @default(CUSTOMER)
-  active        Boolean         @default(true)
-  authVersion   Int             @default(0)
-  mfaSecret     String?         @db.Text
-  mfaLastStep   BigInt          @default(-1)
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-  sessions      Session[]
-  resets        PasswordReset[]
-  challenges    MfaChallenge[]
-  recoveryCodes RecoveryCode[]
-  orders        Order[]
+  id               String            @id @default(uuid()) @db.Char(36)
+  email            String            @unique @db.VarChar(254)
+  fullName         String            @db.VarChar(120)
+  phone            String            @default("") @db.VarChar(32)
+  passwordHash     String            @db.VarChar(255)
+  role             Role              @default(CUSTOMER)
+  active           Boolean           @default(true)
+  authVersion      Int               @default(0)
+  mfaSecret        String?           @db.Text
+  mfaLastStep      BigInt            @default(-1)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  sessions         Session[]
+  resets           PasswordReset[]
+  challenges       MfaChallenge[]
+  recoveryCodes    RecoveryCode[]
+  orders           Order[]
+  deliveryRequests DeliveryRequest[]
 
   @@map("users")
 }
@@ -130,6 +131,8 @@ model Category {
 model Product {
   id             String                 @id @default(uuid()) @db.Char(36)
   name           String                 @db.VarChar(255)
+  sellerId       String?                @db.Char(36)
+  seller         Seller?                @relation(fields: [sellerId], references: [id], onDelete: Restrict)
   categoryId     String                 @db.Char(36)
   category       Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   price          BigInt                 @db.UnsignedBigInt
@@ -172,27 +175,32 @@ model ProductSpecification {
 }
 
 model Order {
-  id             String             @id @default(uuid()) @db.Char(36)
-  customerId     String             @db.Char(36)
-  customer       User               @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  reference      String             @unique @db.VarChar(42)
-  idempotencyKey String             @db.Char(36)
-  requestHash    String             @db.Char(64)
-  status         OrderStatus        @default(pending)
-  fullName       String             @db.VarChar(120)
-  email          String             @db.VarChar(254)
-  phone          String             @db.VarChar(32)
-  address        String             @db.VarChar(500)
-  city           String             @db.VarChar(120)
-  state          String             @db.VarChar(120)
-  instructions   String             @db.VarChar(1000)
-  subtotal       BigInt             @db.UnsignedBigInt
-  total          BigInt             @db.UnsignedBigInt
-  createdAt      DateTime           @default(now())
-  items          OrderItem[]
-  payment        Payment?
-  paymentStatus  OrderPaymentStatus @default(unpaid)
-  paidAt         DateTime?
+  id                   String             @id @default(uuid()) @db.Char(36)
+  customerId           String             @db.Char(36)
+  customer             User               @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  reference            String             @unique @db.VarChar(42)
+  idempotencyKey       String             @db.Char(36)
+  requestHash          String             @db.Char(64)
+  status               OrderStatus        @default(pending)
+  fullName             String             @db.VarChar(120)
+  email                String             @db.VarChar(254)
+  phone                String             @db.VarChar(32)
+  address              String             @db.VarChar(500)
+  city                 String             @db.VarChar(120)
+  state                String             @db.VarChar(120)
+  instructions         String             @db.VarChar(1000)
+  subtotal             BigInt             @db.UnsignedBigInt
+  total                BigInt             @db.UnsignedBigInt
+  createdAt            DateTime           @default(now())
+  items                OrderItem[]
+  deliveryFee          BigInt             @default(0) @db.UnsignedBigInt
+  deliveryRequestId    String?            @unique @db.Char(36)
+  deliveryRequest      DeliveryRequest?   @relation(fields: [deliveryRequestId], references: [id], onDelete: Restrict)
+  shipments            Shipment[]
+  payment              Payment?
+  paymentStatus        OrderPaymentStatus @default(unpaid)
+  paidAt               DateTime?
+  serviceProtectionFee BigInt             @default(0) @db.UnsignedBigInt
 
   @@unique([customerId, idempotencyKey])
   @@index([customerId, createdAt, id])
@@ -209,16 +217,19 @@ enum OrderStatus {
 
 // Product identifiers are historical snapshots, intentionally not foreign keys.
 model OrderItem {
-  orderId   String  @db.Char(36)
-  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  position  Int     @db.UnsignedInt
-  productId String  @db.Char(36)
-  variantId String  @db.VarChar(32)
-  name      String  @db.VarChar(255)
-  image     String? @db.VarChar(2048)
-  quantity  Int     @db.UnsignedInt
-  unitPrice BigInt  @db.UnsignedBigInt
-  total     BigInt  @db.UnsignedBigInt
+  orderId      String  @db.Char(36)
+  order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  position     Int     @db.UnsignedInt
+  productId    String  @db.Char(36)
+  variantId    String  @db.VarChar(32)
+  name         String  @db.VarChar(255)
+  image        String? @db.VarChar(2048)
+  quantity     Int     @db.UnsignedInt
+  unitPrice    BigInt  @db.UnsignedBigInt
+  total        BigInt  @db.UnsignedBigInt
+  sellerId     String? @db.Char(36)
+  sellerAmount BigInt  @default(0) @db.UnsignedBigInt
+  commission   BigInt  @default(0) @db.UnsignedBigInt
 
   @@id([orderId, position])
   @@unique([orderId, productId])
@@ -257,4 +268,67 @@ model Payment {
   updatedAt        DateTime      @updatedAt
 
   @@map("payments")
+}
+
+model Seller {
+  id            String    @id @default(uuid()) @db.Char(36)
+  code          String    @unique @db.VarChar(80)
+  name          String    @db.VarChar(120)
+  pickupAddress String    @db.VarChar(500)
+  city          String    @db.VarChar(120)
+  state         String    @db.VarChar(120)
+  instructions  String    @db.Text
+  active        Boolean   @default(true)
+  products      Product[]
+  commissionBps Int       @default(1000) @db.UnsignedInt
+  pricingMode   String    @default("included") @db.VarChar(10)
+
+  @@map("sellers")
+}
+
+model DeliveryPricing {
+  id      String @id @db.VarChar(20)
+  version Int    @default(1) @db.UnsignedInt
+  rules   Json
+
+  @@map("delivery_pricing")
+}
+
+model DeliveryRequest {
+  id          String    @id @default(uuid()) @db.Char(36)
+  customerId  String    @db.Char(36)
+  customer    User      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  items       Json
+  destination Json
+  quote       Json?
+  version     Int       @default(0) @db.UnsignedInt
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+  order       Order?
+
+  @@index([customerId, createdAt])
+  @@map("delivery_requests")
+}
+
+model Shipment {
+  id                String         @id @default(uuid()) @db.Char(36)
+  orderId           String         @db.Char(36)
+  order             Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sellerId          String         @db.Char(36)
+  snapshot          Json
+  status            ShipmentStatus @default(pending)
+  carrier           String?        @db.VarChar(120)
+  trackingReference String?        @db.VarChar(120)
+  shippedAt         DateTime?
+  deliveredAt       DateTime?
+  updatedBy         String?        @db.Char(36)
+
+  @@unique([orderId, sellerId])
+  @@map("shipments")
+}
+
+enum ShipmentStatus {
+  pending
+  shipped
+  delivered
 }

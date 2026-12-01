@@ -1,13 +1,13 @@
 import { AppError } from '@/lib/errors.js';
-import { kobo } from '@/lib/money.js';
+import { productPricing } from './catalogue.pricing.js';
 import * as repository from './catalogue.repository.js';
 import type { ProductQuery } from './catalogue.schema.js';
 const serialize = (product: repository.ProductRecord) => ({
   id: product.id,
   name: product.name,
   categoryId: product.categoryId,
-  price: kobo(Number(product.price)),
-  originalPrice: kobo(Number(product.originalPrice)),
+  price: productPricing(product.price, product.seller).price,
+  originalPrice: productPricing(product.originalPrice, product.seller).price,
   description: product.description,
   stock: product.stock,
   images: product.images.map((image) => image.url),

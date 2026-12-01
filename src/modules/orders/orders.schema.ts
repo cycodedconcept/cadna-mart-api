@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { shipmentSchema } from '@/modules/delivery/delivery.schema.js';
 import { quoteBody, quoteSchema } from '@/modules/cart/cart.schema.js';
 import { email } from '@/modules/auth/auth.schema.js';
 import { queryFields } from '@/modules/catalogue/catalogue.schema.js';
@@ -20,6 +21,8 @@ export const customerBody = z.strictObject({
   instructions: z.string().trim().max(1000).default(''),
 });
 export const createBody = z.strictObject({
+  deliveryQuoteId: z.uuid().transform((v) => v.toLowerCase()),
+  deliveryQuoteVersion: z.number().int().min(1).max(2147483647),
   customer: customerBody,
   items: quoteBody.shape.items.min(1, 'Cart must not be empty'),
 });
@@ -60,6 +63,8 @@ export const orderSchema = quoteSchema.extend({
     'delivered',
     'cancelled',
   ]),
+  deliveryFee: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  shipments: z.array(shipmentSchema),
   paymentStatus: z.enum(['unpaid', 'paid']),
   paidAt: z.iso.datetime().nullable(),
   customer: customerBody,

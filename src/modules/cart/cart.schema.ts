@@ -41,5 +41,6 @@ export const quoteSchema = z.object({
     }),
   ),
   subtotal: money,
+  serviceProtectionFee: money,
   total: money,
 });

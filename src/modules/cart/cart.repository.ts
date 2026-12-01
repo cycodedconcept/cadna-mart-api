@@ -10,6 +10,7 @@ export const quoteProducts = (ids: string[]) =>
           id: true,
           name: true,
           price: true,
+          seller: true,
           stock: true,
           images: {
             orderBy: { position: 'asc' },

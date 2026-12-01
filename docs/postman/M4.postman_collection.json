@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CADNA Mart \u2014 M4 orders",
-    "description": "Local checkout examples. Requires an existing customer and published in-stock product. Writes real orders and decrements stock. Keep cookie jar enabled; run in order. First Create expects 201; clear idempotencyKey for a new order, or use Replay for the same order. Payment and stock release are outside M4.",
+    "description": "Local checkout examples. Requires an existing customer and published in-stock product. Writes real orders and decrements stock. Keep cookie jar enabled; run in order. First Create expects 201; clear idempotencyKey for a new order, or use Replay for the same order. Payment and stock release are outside M4. M6 now requires an approved deliveryQuoteId/version for the matching cart/destination; obtain these with the M6 collection first.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -43,6 +43,16 @@
     {
       "key": "idempotencyKey",
       "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deliveryQuoteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deliveryQuoteVersion",
+      "value": "1",
       "type": "string"
     }
   ],
@@ -134,7 +144,7 @@
         "url": "{{baseUrl}}/orders",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"deliveryQuoteId\": \"{{deliveryQuoteId}}\",\n  \"deliveryQuoteVersion\": {{deliveryQuoteVersion}}\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -163,7 +173,7 @@
               "  const order = pm.response.json().data;",
               "  pm.collectionVariables.set(\"orderId\", order.id);",
               "  pm.collectionVariables.set(\"orderTotal\", String(order.total));",
-              "  pm.test(\"Pending order with server totals\", () => { pm.expect(order.status).to.eql(\"pending\"); pm.expect(order.total).to.eql(order.subtotal); pm.expect(order.total).to.eql(order.items.reduce((sum, line) => sum + line.total, 0)); });",
+              "  pm.test(\"Pending order with server totals\", () => { pm.expect(order.status).to.eql(\"pending\"); pm.expect(order.total).to.eql(order.subtotal + order.serviceProtectionFee + order.deliveryFee); pm.expect(order.subtotal).to.eql(order.items.reduce((sum, line) => sum + line.total, 0)); });",
               "}"
             ]
           }
@@ -195,7 +205,7 @@
         "url": "{{baseUrl}}/orders",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"deliveryQuoteId\": \"{{deliveryQuoteId}}\",\n  \"deliveryQuoteVersion\": {{deliveryQuoteVersion}}\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -283,7 +293,7 @@
         "url": "{{baseUrl}}/orders",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ]\n}",
+          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"deliveryQuoteId\": \"{{deliveryQuoteId}}\",\n  \"deliveryQuoteVersion\": {{deliveryQuoteVersion}}\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -329,7 +339,7 @@
         "url": "{{baseUrl}}/orders",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": []\n}",
+          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [],\n  \"deliveryQuoteId\": \"{{deliveryQuoteId}}\",\n  \"deliveryQuoteVersion\": {{deliveryQuoteVersion}}\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -371,7 +381,7 @@
         "url": "{{baseUrl}}/orders",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"deliveryQuoteId\": \"{{deliveryQuoteId}}\",\n  \"deliveryQuoteVersion\": {{deliveryQuoteVersion}}\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -413,7 +423,7 @@
         "url": "{{baseUrl}}/orders",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+          "raw": "{\n  \"customer\": {\n    \"fullName\": \"Ada Okafor\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+2348012345678\",\n    \"address\": \"12 Market Road\",\n    \"city\": \"Ikeja\",\n    \"state\": \"Lagos\",\n    \"instructions\": \"Call on arrival\"\n  },\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"deliveryQuoteId\": \"{{deliveryQuoteId}}\",\n  \"deliveryQuoteVersion\": {{deliveryQuoteVersion}}\n}",
           "options": {
             "raw": {
               "language": "json"
