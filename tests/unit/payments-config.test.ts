@@ -54,6 +54,7 @@ it('requires HTTPS callbacks in production', () => {
   const production = {
     ...base,
     NODE_ENV: 'production',
+    SELLER_APP_URL: 'https://seller.example.test',
     APP_URL: 'https://shop.example.test',
     ADMIN_APP_URL: 'https://admin.example.test',
     MAIL_TRANSPORT: 'smtp',

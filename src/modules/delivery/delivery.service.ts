@@ -1,6 +1,8 @@
 import { Prisma, type Shipment } from '@prisma/client';
 import { prisma } from '@/lib/prisma.js';
 import { AppError } from '@/lib/errors.js';
+import { productPricing } from '@/modules/catalogue/catalogue.pricing.js';
+import { lockProduct, lockSeller } from '@/modules/seller/seller.repository.js';
 import { addKobo } from '@/lib/money.js';
 import { visible } from '@/modules/catalogue/catalogue.repository.js';
 import { quoteBody } from '@/modules/cart/cart.schema.js';
@@ -117,14 +119,38 @@ export async function updatePricing(input: z.infer<typeof schema.pricingBody>) {
 }
 export async function assign(productId: string, sellerId: string) {
   return repository.transaction(async (tx) => {
+    await lockProduct(tx, productId);
+    const product = await tx.product.findUnique({ where: { id: productId } });
+    if (!product)
+      throw new AppError(404, 'Product not found', 'PRODUCT_NOT_FOUND');
+    await lockSeller(tx, sellerId);
     const seller = await tx.seller.findFirst({
       where: { id: sellerId, active: true },
     });
     if (!seller)
       throw new AppError(404, 'Seller not found', 'SELLER_NOT_FOUND');
+    if (product.sellerId === sellerId) return { productId, sellerId };
+    try {
+      productPricing(product.price, seller);
+      productPricing(product.originalPrice, seller);
+    } catch {
+      throw new AppError(
+        400,
+        'Consumer price exceeds supported amount',
+        'INVALID_PRICE',
+      );
+    }
     const changed = await tx.product.updateMany({
       where: { id: productId },
-      data: { sellerId },
+      data: {
+        sellerId,
+        published: false,
+        reviewStatus: 'draft',
+        reviewNote: null,
+        reviewedAt: null,
+        reviewedBy: null,
+        version: { increment: 1 },
+      },
     });
     if (!changed.count)
       throw new AppError(404, 'Product not found', 'PRODUCT_NOT_FOUND');

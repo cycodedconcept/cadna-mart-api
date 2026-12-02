@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { sellerPaths } from '@/modules/seller/seller.openapi.js';
+import { sellerCookie } from '@/modules/seller/seller.session.js';
 import { deliveryPaths } from '@/modules/delivery/delivery.openapi.js';
 import { paymentPaths } from '@/modules/payments/payments.openapi.js';
 import { orderPaths } from '@/modules/orders/orders.openapi.js';
@@ -19,6 +21,7 @@ export const openapi = {
   info: { title: 'CADNA Mart API', version },
   components: {
     securitySchemes: {
+      sellerSession: { type: 'apiKey', in: 'cookie', name: sellerCookie() },
       customerSession: {
         type: 'apiKey',
         in: 'cookie',
@@ -29,6 +32,7 @@ export const openapi = {
   },
   paths: {
     ...authPaths,
+    ...sellerPaths,
     ...cataloguePaths,
     ...cartPaths,
     ...orderPaths,

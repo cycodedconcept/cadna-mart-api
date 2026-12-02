@@ -17,6 +17,7 @@ model Setting {
 }
 
 enum Role {
+  SELLER
   CUSTOMER
   SUPER_ADMIN
   OPERATIONS_LEAD
@@ -42,6 +43,8 @@ model User {
   recoveryCodes    RecoveryCode[]
   orders           Order[]
   deliveryRequests DeliveryRequest[]
+  sellerId         String?           @db.Char(36)
+  seller           Seller?           @relation(fields: [sellerId], references: [id], onDelete: Restrict)
 
   @@map("users")
 }
@@ -145,6 +148,11 @@ model Product {
   specifications ProductSpecification[]
   createdAt      DateTime               @default(now())
   updatedAt      DateTime               @updatedAt
+  reviewStatus   ProductReviewStatus    @default(draft)
+  version        Int                    @default(1) @db.UnsignedInt
+  reviewNote     String?                @db.VarChar(1000)
+  reviewedBy     String?                @db.Char(36)
+  reviewedAt     DateTime?
 
   @@index([published, categoryId, price])
   @@index([published, price])
@@ -154,11 +162,13 @@ model Product {
 }
 
 model ProductImage {
-  id        String  @id @default(uuid()) @db.Char(36)
-  productId String  @db.Char(36)
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  url       String  @db.VarChar(2048)
-  position  Int     @db.UnsignedInt
+  id        String       @id @default(uuid()) @db.Char(36)
+  productId String       @db.Char(36)
+  product   Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String       @db.VarChar(2048)
+  position  Int          @db.UnsignedInt
+  uploadId  String?      @db.Char(36)
+  upload    SellerImage? @relation(fields: [uploadId], references: [id], onDelete: Restrict)
 
   @@unique([productId, position])
   @@map("product_images")
@@ -271,17 +281,20 @@ model Payment {
 }
 
 model Seller {
-  id            String    @id @default(uuid()) @db.Char(36)
-  code          String    @unique @db.VarChar(80)
-  name          String    @db.VarChar(120)
-  pickupAddress String    @db.VarChar(500)
-  city          String    @db.VarChar(120)
-  state         String    @db.VarChar(120)
-  instructions  String    @db.Text
-  active        Boolean   @default(true)
+  id            String             @id @default(uuid()) @db.Char(36)
+  code          String             @unique @db.VarChar(80)
+  name          String             @db.VarChar(120)
+  pickupAddress String             @db.VarChar(500)
+  city          String             @db.VarChar(120)
+  state         String             @db.VarChar(120)
+  instructions  String             @db.Text
+  active        Boolean            @default(true)
   products      Product[]
-  commissionBps Int       @default(1000) @db.UnsignedInt
-  pricingMode   String    @default("included") @db.VarChar(10)
+  commissionBps Int                @default(1000) @db.UnsignedInt
+  pricingMode   String             @default("included") @db.VarChar(10)
+  users         User[]
+  invitations   SellerInvitation[]
+  uploads       SellerImage[]
 
   @@map("sellers")
 }
@@ -331,4 +344,37 @@ enum ShipmentStatus {
   pending
   shipped
   delivered
+}
+
+enum ProductReviewStatus {
+  draft
+  pending
+  approved
+  rejected
+}
+
+model SellerInvitation {
+  tokenHash String   @id @db.Char(64)
+  sellerId  String   @db.Char(36)
+  seller    Seller   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  email     String   @unique @db.VarChar(254)
+  fullName  String   @db.VarChar(120)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("seller_invitations")
+}
+
+model SellerImage {
+  id        String         @id @default(uuid()) @db.Char(36)
+  sellerId  String         @db.Char(36)
+  seller    Seller         @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  bytes     Bytes          @db.MediumBlob
+  width     Int            @db.UnsignedInt
+  height    Int            @db.UnsignedInt
+  createdAt DateTime       @default(now())
+  products  ProductImage[]
+
+  @@index([sellerId])
+  @@map("seller_images")
 }

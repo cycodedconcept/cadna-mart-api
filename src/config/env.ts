@@ -16,6 +16,7 @@ export const envSchema = z
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     AUTH_ENCRYPTION_KEY: z.string().regex(/^[a-f0-9]{64}$/i),
     APP_URL: z.string().url().default('http://localhost:5173'),
+    SELLER_APP_URL: z.string().url().default('http://localhost:5175'),
     ADMIN_APP_URL: z.string().url().default('http://localhost:5174'),
     MAIL_TRANSPORT: z.enum(['file', 'smtp']).default('file'),
     MAIL_FROM: z.string().email().default('no-reply@cadna.local'),
@@ -104,7 +105,11 @@ export const envSchema = z
           path: ['PAYSTACK_CALLBACK_URL'],
           message: 'HTTPS required',
         });
-      for (const key of ['APP_URL', 'ADMIN_APP_URL'] as const) {
+      for (const key of [
+        'APP_URL',
+        'ADMIN_APP_URL',
+        'SELLER_APP_URL',
+      ] as const) {
         if (!value[key].startsWith('https://'))
           ctx.addIssue({
             code: 'custom',

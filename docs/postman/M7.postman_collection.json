@@ -1,0 +1,840 @@
+{
+  "info": {
+    "name": "CADNA Mart M7 \u2014 seller product management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Use local development data. Apply migrations and seed sellers first. Set account variables. Keep Postman cookies enabled; admin and seller cookies are separate. Never export populated credentials, tokens, MFA secret or recovery codes. Admin must be SUPER_ADMIN or OPERATIONS_LEAD. For initial MFA enrollment add the returned secret/otpauthUrl to your authenticator, then set totpCode to its current six digits; existing MFA users skip enrollment. Invite and acceptance are needed only once per account. Binary upload requires choosing a local image manually. Steps 01\u201324 exercise publication and withdrawal; rerun submit/review after editing to republish."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1"
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "totpCode",
+      "value": ""
+    },
+    {
+      "key": "challengeToken",
+      "value": ""
+    },
+    {
+      "key": "adminCsrfToken",
+      "value": ""
+    },
+    {
+      "key": "sellerId",
+      "value": "c6d10000-0000-4000-8000-000000000001"
+    },
+    {
+      "key": "sellerEmail",
+      "value": "mbz.manager@example.com"
+    },
+    {
+      "key": "sellerPassword",
+      "value": ""
+    },
+    {
+      "key": "invitationToken",
+      "value": ""
+    },
+    {
+      "key": "sellerCsrfToken",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "imageId",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "expectedVersion",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Admin login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code < 300) { const d = pm.response.json().data;",
+              "pm.collectionVariables.set('challengeToken', d.challengeToken);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Enroll MFA (first login only)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/auth/mfa/enroll",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"challengeToken\": \"{{challengeToken}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Verify MFA",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/auth/mfa/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"challengeToken\": \"{{challengeToken}}\",\n  \"code\": \"{{totpCode}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code < 300) { const d = pm.response.json().data;",
+              "pm.collectionVariables.set('adminCsrfToken', d.csrfToken);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 List seller businesses",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/admin/sellers"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Invite seller account",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{adminCsrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/seller-invitations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sellerId\": \"{{sellerId}}\",\n  \"email\": \"{{sellerEmail}}\",\n  \"fullName\": \"Seller Manager\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code < 300) { const d = pm.response.json().data;",
+              "pm.collectionVariables.set('invitationToken', d.token);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Seller accepts invitation",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/seller/auth/accept-invitation",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"{{invitationToken}}\",\n  \"password\": \"{{sellerPassword}}\",\n  \"confirmPassword\": \"{{sellerPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Seller login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/seller/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"{{sellerPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code < 300) { const d = pm.response.json().data;",
+              "pm.collectionVariables.set('sellerCsrfToken', d.csrfToken);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Seller session",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/seller/auth/session"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Admin creates category",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{adminCsrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/categories",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Groceries\",\n  \"image\": \"https://example.com/groceries.png\",\n  \"active\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code < 300) { const d = pm.response.json().data;",
+              "pm.collectionVariables.set('categoryId', d.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Seller uploads image (choose binary file)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{sellerCsrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "image/png"
+          }
+        ],
+        "url": "{{baseUrl}}/seller/images",
+        "body": {
+          "mode": "file",
+          "file": {
+            "src": ""
+          }
+        },
+        "description": "Body \u2192 binary \u2192 choose a PNG file. For JPEG or WebP change Content-Type. Maximum 5 MiB and 16 megapixels, single frame. Not multipart form-data."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code < 300) { const d = pm.response.json().data;",
+              "pm.collectionVariables.set('imageId', d.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Seller creates draft",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{sellerCsrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/seller/products",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Rice 5kg\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"price\": 100000,\n  \"originalPrice\": 120000,\n  \"description\": \"A sealed 5kg bag of rice.\",\n  \"imageIds\": [\n    \"{{imageId}}\"\n  ],\n  \"specifications\": {\n    \"Weight\": \"5 kg\"\n  },\n  \"stock\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code < 300) { const d = pm.response.json().data;",
+              "pm.collectionVariables.set('productId', d.id);",
+              "pm.collectionVariables.set('expectedVersion', d.version);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Seller lists own drafts",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/seller/products?status=draft&page=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Seller reads product",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/seller/products/{{productId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code < 300) { const d = pm.response.json().data;",
+              "pm.collectionVariables.set('expectedVersion', d.version);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Seller submits for review",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{sellerCsrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/seller/products/{{productId}}/submit",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": {{expectedVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code < 300) { const d = pm.response.json().data;",
+              "pm.collectionVariables.set('expectedVersion', d.version);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Admin review queue",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/admin/products?status=pending&page=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Admin reads product",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/admin/products/{{productId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code < 300) { const d = pm.response.json().data;",
+              "pm.collectionVariables.set('expectedVersion', d.version);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Admin previews image",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/admin/product-images/{{imageId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Admin approves",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{adminCsrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/products/{{productId}}/review",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": {{expectedVersion}},\n  \"decision\": \"approve\",\n  \"note\": \"Product details and image checked.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code < 300) { const d = pm.response.json().data;",
+              "pm.collectionVariables.set('expectedVersion', d.version);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Public product (MBZ consumer price 110000 kobo)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/products/{{productId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Public image",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/media/{{imageId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 Seller updates stock",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{sellerCsrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/seller/products/{{productId}}/stock",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": {{expectedVersion}},\n  \"stock\": 8\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code < 300) { const d = pm.response.json().data;",
+              "pm.collectionVariables.set('expectedVersion', d.version);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 Seller edits content (unpublishes)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{sellerCsrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/seller/products/{{productId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Premium Rice 5kg\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"price\": 100000,\n  \"originalPrice\": 120000,\n  \"description\": \"A sealed 5kg bag of rice.\",\n  \"imageIds\": [\n    \"{{imageId}}\"\n  ],\n  \"specifications\": {\n    \"Weight\": \"5 kg\"\n  },\n  \"expectedVersion\": {{expectedVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code < 300) { const d = pm.response.json().data;",
+              "pm.collectionVariables.set('expectedVersion', d.version);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 Public product now hidden",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/products/{{productId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 Seller logs out",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{sellerCsrfToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/seller/auth/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

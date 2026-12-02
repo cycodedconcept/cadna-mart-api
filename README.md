@@ -53,7 +53,7 @@ Browser clients must use credentials-included requests and send `X-CADNA-Client:
 
 ## Catalogue
 
-M2 exposes public categories, filtered/paginated products, product detail and home data under `/api/v1`. Apply migrations with `npm run db:deploy` before using these routes. No demo catalogue is seeded: an empty database returns empty lists. Products must be published and belong to active categories to appear. Prices and price filters are integer kobo; identifiers are UUID strings. Admin catalogue management is planned for M7. See [implemented contracts](docs/api-contract.md) and [M2 report](docs/milestones/M2.md).
+M2 exposes public categories, filtered/paginated products, product detail and home data under `/api/v1`. Apply migrations with `npm run db:deploy` before using these routes. No demo catalogue is seeded: an empty database returns empty lists. Products must be published and belong to active categories to appear. Prices and price filters are integer kobo; identifiers are UUID strings. Seller-owned catalogue management and admin approval are implemented in M7. See [implemented contracts](docs/api-contract.md) and [M2 report](docs/milestones/M2.md).
 
 ## Terminal startup and Postman
 
@@ -100,3 +100,11 @@ Only SUPER_ADMIN and OPERATIONS_LEAD can assign sellers, revise rates, issue quo
 Import `docs/postman/M6.postman_collection.json`. Follow its descriptions for admin MFA, seller assignment, pricing setup, customer delivery request, operations quote, checkout and shipment tracking. Complete Paystack payment using M5 before dispatching. The frontend and a real logistics-provider integration are not included. Waiting/demurrage amounts are unspecified and never charged automatically; the document's return-policy text is informational and is not an automated denial of returns. Existing orders retain their original totals and may have no shipment records; no historical delivery fee is added retroactively.
 
 M6 also implements the confirmed seller pricing: CSI Grocery prices include a 10% CADNA share; MBZ Mall prices receive a 10% markup. Stored product price/originalPrice are seller input prices, and catalogue display/filter/sort, cart and checkout use the derived customer price consistently. Buyers pay a separate 3% consumer service and protection fee on the product subtotal (including MBZ markup, excluding delivery). The grand total is subtotal + serviceProtectionFee + deliveryFee. Percentage amounts round up to whole kobo; internal order lines preserve seller amounts and CADNA commission for later reconciliation. These are accounting snapshots, not automated seller payouts. Historical orders and payments keep their saved amounts.
+
+## M7 — Seller product management
+
+Sellers now manage their own products through `/api/v1/seller/*`. An MFA-authenticated operations admin invites a manager for an existing seller business, then the manager sets a password and signs in with a separate seller cookie. Sellers upload images, create drafts and submit them for admin approval. Content edits unpublish the listing until reapproved; stock updates preserve approval. Every product write uses `expectedVersion` to prevent lost updates, including conflicts with checkout stock allocation.
+
+Run `npm run db:deploy` and `npm run db:seed` before testing. Set `SELLER_APP_URL` for seller password recovery and add the seller frontend origin to `CORS_ORIGINS` when connecting a browser frontend. Production requires an HTTPS seller URL. No frontend is included. Import [M7 Postman collection](docs/postman/M7.postman_collection.json), fill in admin/seller credentials, and follow the ordered requests. Choose a PNG in the upload request's **Body → binary** tab. Initial invitations are returned to the admin for private sharing; no invitation email is sent automatically.
+
+Images are validated, re-encoded to WebP and stored in MariaDB, with a 100-image quota per seller. The public image URL becomes available after product approval. Admins also manage categories and seller pickup details/suspension. See [M7 report](docs/milestones/M7.md) and [API contract](docs/api-contract.md) for scope and limits.

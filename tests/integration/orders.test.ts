@@ -113,7 +113,7 @@ const post = async (
   const saved = await quotes.get(cacheKey)!;
   const augmented = {
     ...value,
-    ...(saved.deliveryQuoteId
+    ...(saved.deliveryQuoteId && !('deliveryQuoteId' in value)
       ? {
           deliveryQuoteId: saved.deliveryQuoteId,
           deliveryQuoteVersion: saved.deliveryQuoteVersion,
@@ -260,9 +260,15 @@ it('rejects concurrent different payloads using one key without consuming losing
   const a = await product(100n, 1);
   const b = await product(100n, 1);
   const key = randomUUID();
+  // Both contenders need valid, independent quotes. Sharing the first quote
+  // made the second payload fail delivery validation if it arrived first.
+  const [aBody, bBody] = await Promise.all([
+    checkoutQuote(login.user.id, body(a.id)),
+    checkoutQuote(login.user.id, body(b.id)),
+  ]);
   const results = await Promise.all([
-    post(login, body(a.id), key),
-    post(login, body(b.id), key),
+    post(login, aBody, key),
+    post(login, bBody, key),
   ]);
   expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
   expect(results.find((r) => r.status === 409)!.body.code).toBe(

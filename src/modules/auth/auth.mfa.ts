@@ -4,7 +4,7 @@ import { AppError } from '@/lib/errors.js';
 import { authDb, invalidChallenge, throttle } from './auth.repository.js';
 import { credentials } from './auth.service.js';
 import { digest, opaqueToken, seal, unseal } from './auth.crypto.js';
-import { newSession } from './auth.session.js';
+import { newSession, adminRoles } from './auth.session.js';
 export const totp = (secret: string, email: string) =>
   new TOTP({
     issuer: 'CADNA Mart',
@@ -24,7 +24,7 @@ export async function adminLogin(email: string, password: string) {
         id: user.id,
         authVersion: user.authVersion,
         active: true,
-        role: { not: 'CUSTOMER' },
+        role: { in: adminRoles },
       },
       data: { authVersion: { increment: 0 } },
     });
@@ -63,7 +63,7 @@ async function challenge(raw: string, attempt = false) {
     result.expiresAt <= new Date() ||
     result.attempts > (attempt ? 5 : 4) ||
     !result.user.active ||
-    result.user.role === 'CUSTOMER' ||
+    !adminRoles.includes(result.user.role) ||
     result.authVersion !== result.user.authVersion
   )
     throw invalidChallenge();
@@ -117,7 +117,7 @@ export async function verifyMfa(raw: string, code: string, recovery = false) {
         id: user.id,
         authVersion: current.authVersion,
         active: true,
-        role: { not: 'CUSTOMER' },
+        role: { in: adminRoles },
         mfaSecret: user.mfaSecret,
         ...(step !== undefined ? { mfaLastStep: { lt: step } } : {}),
       },
