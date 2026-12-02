@@ -1,3 +1,7 @@
+import {
+  reconcileOrder,
+  processOrderBatch,
+} from '@/modules/orders/orders.lifecycle.js';
 import { createHmac, randomUUID } from 'node:crypto';
 import {
   beforeAll,
@@ -880,4 +884,300 @@ it('enforces amount, mode and currency constraints in MariaDB', async () => {
   await expect(
     prisma.payment.update({ where, data: { mode: 'oops' } }),
   ).rejects.toThrow();
+});
+
+// M8 lifecycle tests use the same guarded real MariaDB and mocked provider boundary.
+async function expiringFixture(withPayment = true) {
+  const f = withPayment ? await initialized() : await fixture();
+  const product = await prisma.product.create({
+    data: {
+      name: 'Reserved item',
+      description: '',
+      price: 12345n,
+      originalPrice: 12345n,
+      stock: 7,
+      category: { create: { name: 'Expiry category', image: '' } },
+    },
+  });
+  await prisma.orderItem.create({
+    data: {
+      orderId: f.order.id,
+      position: 0,
+      productId: product.id,
+      variantId: 'default',
+      name: product.name,
+      quantity: 2,
+      unitPrice: 12345n,
+      total: 24690n,
+    },
+  });
+  await prisma.order.update({
+    where: { id: f.order.id },
+    data: { paymentExpiresAt: new Date(Date.now() - 1000) },
+  });
+  return {
+    ...f,
+    product,
+    storedPayment: await prisma.payment.findUnique({
+      where: { orderId: f.order.id },
+    }),
+  };
+}
+it('expires an uninitialized order once under concurrent workers and increments the catalogue version', async () => {
+  const f = await expiringFixture(false);
+  await Promise.all([reconcileOrder(f.order.id), reconcileOrder(f.order.id)]);
+  const product = await prisma.product.findUniqueOrThrow({
+    where: { id: f.product.id },
+  });
+  expect(product.stock).toBe(9);
+  expect(product.version).toBe(f.product.version + 1);
+  const order = await prisma.order.findUniqueOrThrow({
+    where: { id: f.order.id },
+  });
+  expect(order.status).toBe('cancelled');
+  expect(order.stockReleasedAt).not.toBeNull();
+  expect((await send(f.auth, f.order.id)).body.code).toBe('ORDER_NOT_PAYABLE');
+});
+it('blocks expired payment initialization before the worker runs', async () => {
+  const f = await expiringFixture(false);
+  expect((await send(f.auth, f.order.id)).body.code).toBe(
+    'ORDER_PAYMENT_EXPIRED',
+  );
+  expect(await prisma.payment.count()).toBe(0);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+it.each(['failed', 'abandoned'])(
+  'releases stock only after fresh provider confirmation of %s',
+  async (status) => {
+    const f = await expiringFixture();
+    mockVerify(f.storedPayment!.reference, { status, paid_at: null });
+    await reconcileOrder(f.order.id);
+    expect(
+      (await prisma.product.findUniqueOrThrow({ where: { id: f.product.id } }))
+        .stock,
+    ).toBe(9);
+    expect(
+      (await send(f.auth, f.order.id, 'read')).body.data.authorizationUrl,
+    ).toBeNull();
+  },
+);
+it.each(['pending', 'ongoing', 'processing', 'queued', 'reversed'])(
+  'retains stock for uncertain provider status %s',
+  async (status) => {
+    const f = await expiringFixture();
+    mockVerify(f.storedPayment!.reference, { status, paid_at: null });
+    await reconcileOrder(f.order.id);
+    expect(
+      (await prisma.product.findUniqueOrThrow({ where: { id: f.product.id } }))
+        .stock,
+    ).toBe(7);
+    expect(
+      (await prisma.order.findUniqueOrThrow({ where: { id: f.order.id } }))
+        .status,
+    ).toBe('pending');
+  },
+);
+it('reconciles successful payment before release even after the deadline', async () => {
+  const f = await expiringFixture();
+  mockVerify(f.storedPayment!.reference);
+  await reconcileOrder(f.order.id);
+  expect(
+    (await prisma.order.findUniqueOrThrow({ where: { id: f.order.id } }))
+      .paymentStatus,
+  ).toBe('paid');
+  expect(
+    (await prisma.product.findUniqueOrThrow({ where: { id: f.product.id } }))
+      .stock,
+  ).toBe(7);
+});
+it('records late payment for review without resurrecting stock or order, and ignores a later stale failure', async () => {
+  const f = await expiringFixture();
+  mockVerify(f.storedPayment!.reference, { status: 'failed', paid_at: null });
+  await reconcileOrder(f.order.id);
+  mockVerify(f.storedPayment!.reference);
+  const late = await send(f.auth, f.order.id, 'verify');
+  expect(late.body.data.status).toBe('review_required');
+  expect(late.body.data.paidAt).not.toBeNull();
+  mockVerify(f.storedPayment!.reference, { status: 'failed', paid_at: null });
+  expect((await send(f.auth, f.order.id, 'verify')).body.data.status).toBe(
+    'review_required',
+  );
+  expect(
+    (await prisma.product.findUniqueOrThrow({ where: { id: f.product.id } }))
+      .stock,
+  ).toBe(9);
+  expect(
+    (await prisma.order.findUniqueOrThrow({ where: { id: f.order.id } }))
+      .status,
+  ).toBe('cancelled');
+});
+it('retains stock on provider errors or mismatched money and continues the next batch item', async () => {
+  const f = await expiringFixture();
+  const g = await expiringFixture(false);
+  const result = await processOrderBatch();
+  expect(result.failed).toBe(1);
+  expect(
+    (await prisma.product.findUniqueOrThrow({ where: { id: f.product.id } }))
+      .stock,
+  ).toBe(7);
+  expect(
+    (await prisma.product.findUniqueOrThrow({ where: { id: g.product.id } }))
+      .stock,
+  ).toBe(9);
+  mockVerify(f.storedPayment!.reference, {
+    amount: 1,
+    status: 'failed',
+    paid_at: null,
+  });
+  await expect(reconcileOrder(f.order.id)).rejects.toThrow();
+  expect(
+    (await prisma.product.findUniqueOrThrow({ where: { id: f.product.id } }))
+      .stock,
+  ).toBe(7);
+});
+it('leaves legacy orders, future deadlines and active initialization leases untouched', async () => {
+  const legacy = await fixture();
+  await reconcileOrder(legacy.order.id);
+  const f = await expiringFixture(false);
+  await prisma.order.update({
+    where: { id: f.order.id },
+    data: { paymentExpiresAt: new Date(Date.now() + 60000) },
+  });
+  await reconcileOrder(f.order.id);
+  const g = await expiringFixture();
+  await prisma.payment.update({
+    where: { orderId: g.order.id },
+    data: { initLeaseUntil: new Date(Date.now() + 60000) },
+  });
+  await reconcileOrder(g.order.id);
+  expect(await prisma.order.count({ where: { status: 'cancelled' } })).toBe(0);
+});
+it('rolls back release when a historical product is missing', async () => {
+  const f = await expiringFixture(false);
+  await prisma.product.delete({ where: { id: f.product.id } });
+  await expect(reconcileOrder(f.order.id)).rejects.toThrow(
+    'Inventory needs manual review',
+  );
+  expect(
+    (await prisma.order.findUniqueOrThrow({ where: { id: f.order.id } }))
+      .stockReleasedAt,
+  ).toBeNull();
+});
+it('keeps paid stock allocated when a worker verification loses a race to settlement', async () => {
+  const f = await expiringFixture();
+  let release!: () => void;
+  let started!: () => void;
+  const waiting = new Promise<void>((r) => {
+    started = r;
+  });
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  fetchMock.mockImplementationOnce(async () => {
+    started();
+    await gate;
+    return response({
+      status: true,
+      data: verified(f.storedPayment!.reference, {
+        status: 'failed',
+        paid_at: null,
+      }),
+    });
+  });
+  const worker = reconcileOrder(f.order.id);
+  await waiting;
+  try {
+    mockVerify(f.storedPayment!.reference);
+    expect((await send(f.auth, f.order.id, 'verify')).body.data.status).toBe(
+      'succeeded',
+    );
+  } finally {
+    release();
+  }
+  await worker;
+  expect(
+    (await prisma.product.findUniqueOrThrow({ where: { id: f.product.id } }))
+      .stock,
+  ).toBe(7);
+});
+it('acknowledges duplicate signed late-success webhooks while retaining a single review record', async () => {
+  const f = await expiringFixture();
+  mockVerify(f.storedPayment!.reference, {
+    status: 'abandoned',
+    paid_at: null,
+  });
+  await reconcileOrder(f.order.id);
+  const event = {
+    event: 'charge.success',
+    data: verified(f.storedPayment!.reference),
+  };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    mockVerify(f.storedPayment!.reference);
+    expect((await signed(event)).status).toBe(200);
+  }
+  expect(
+    await prisma.payment.count({ where: { status: 'review_required' } }),
+  ).toBe(1);
+  expect(
+    (await prisma.product.findUniqueOrThrow({ where: { id: f.product.id } }))
+      .stock,
+  ).toBe(9);
+});
+it('rolls back all restored products if a later historical product is missing', async () => {
+  const f = await expiringFixture(false);
+  await prisma.orderItem.create({
+    data: {
+      orderId: f.order.id,
+      position: 1,
+      productId: 'ffffffff-ffff-4fff-bfff-ffffffffffff',
+      variantId: 'default',
+      name: 'Removed item',
+      quantity: 1,
+      unitPrice: 1n,
+      total: 1n,
+    },
+  });
+  await expect(reconcileOrder(f.order.id)).rejects.toThrow();
+  const product = await prisma.product.findUniqueOrThrow({
+    where: { id: f.product.id },
+  });
+  expect(product.stock).toBe(7);
+  expect(product.version).toBe(f.product.version);
+  expect(
+    (await prisma.order.findUniqueOrThrow({ where: { id: f.order.id } }))
+      .stockReleasedAt,
+  ).toBeNull();
+});
+it('does not reprocess completed attempts before the retry interval or keep scanning cancelled orders without payments', async () => {
+  const f = await expiringFixture(false);
+  expect(await processOrderBatch()).toEqual({ processed: 1, failed: 0 });
+  expect(await processOrderBatch()).toEqual({ processed: 0, failed: 0 });
+  const g = await expiringFixture();
+  mockVerify(g.storedPayment!.reference, { status: 'pending', paid_at: null });
+  expect(await processOrderBatch()).toEqual({ processed: 1, failed: 0 });
+  expect(await processOrderBatch()).toEqual({ processed: 0, failed: 0 });
+  expect(
+    (await prisma.order.findUniqueOrThrow({ where: { id: f.order.id } }))
+      .status,
+  ).toBe('cancelled');
+});
+it('clears expired initialization claims so delayed initialization cannot restore a cancelled checkout URL', async () => {
+  const f = await expiringFixture();
+  const token = randomUUID();
+  await prisma.payment.update({
+    where: { orderId: f.order.id },
+    data: { initToken: token, initLeaseUntil: new Date(0) },
+  });
+  mockVerify(f.storedPayment!.reference, { status: 'failed', paid_at: null });
+  await reconcileOrder(f.order.id);
+  await repository.completeInitialization(
+    f.storedPayment!.id,
+    token,
+    'https://checkout.paystack.com/fixture',
+  );
+  const payment = await prisma.payment.findUniqueOrThrow({
+    where: { orderId: f.order.id },
+  });
+  expect(payment.authorizationUrl).toBeNull();
+  expect(payment.initToken).toBeNull();
 });

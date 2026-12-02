@@ -13,6 +13,12 @@ export const envSchema = z
     NODE_ENV: z
       .enum(['development', 'test', 'production'])
       .default('development'),
+    ORDER_PAYMENT_WINDOW_MINUTES: z.coerce
+      .number()
+      .int()
+      .min(5)
+      .max(1440)
+      .default(30),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     AUTH_ENCRYPTION_KEY: z.string().regex(/^[a-f0-9]{64}$/i),
     APP_URL: z.string().url().default('http://localhost:5173'),

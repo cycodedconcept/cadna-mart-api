@@ -62,7 +62,7 @@ export const paymentPaths = {
         true,
       ),
       description:
-        'Uses stored order amount, NGN and contact email. No client amount/reference/callback accepted. Initialization retries retain one reference. Concurrent initialization returns 409. Stock is already allocated by checkout and is not changed.',
+        'Uses stored order amount, NGN and contact email. No client amount/reference/callback accepted. Initialization retries retain one reference. Concurrent initialization returns 409. Expired payment windows return 409 ORDER_PAYMENT_EXPIRED. Stock is already allocated by checkout and is not changed.',
     },
     get: operation(
       'Read locally recorded payment status; does not call Paystack',
@@ -75,7 +75,7 @@ export const paymentPaths = {
         true,
       ),
       description:
-        'Only matching amount, NGN currency, provider mode and reference may settle the order. Success is monotonic and moves pending orders to processing. Browser redirects are not proof of payment.',
+        'Only matching amount, NGN currency, provider mode and reference may settle the order. Success is monotonic and moves pending orders to processing. Success after stock release is recorded as review_required with paidAt, without reviving the cancelled order. Browser redirects are not proof of payment.',
     },
   },
   '/api/v1/webhooks/paystack': {

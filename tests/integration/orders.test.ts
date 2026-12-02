@@ -147,6 +147,10 @@ it('creates a pending order from fresh prices and immutable snapshots in request
   expect(response.status).toBe(201);
   const order = response.body.data;
   expect(orderSchema.safeParse(order).success).toBe(true);
+  expect(new Date(order.paymentExpiresAt).getTime()).toBeGreaterThan(
+    Date.now(),
+  );
+  expect(order.stockReleasedAt).toBeNull();
   expect(order).toMatchObject({
     customerId: login.user.id,
     status: 'pending',
