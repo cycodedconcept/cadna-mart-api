@@ -1,3 +1,4 @@
+import { processRefundBatch } from '@/modules/refunds/refunds.service.js';
 import { setTimeout } from 'node:timers/promises';
 import { prisma } from '@/lib/prisma.js';
 import { logger } from '@/lib/logger.js';
@@ -13,6 +14,8 @@ try {
   do {
     const result = await processOrderBatch();
     logger.info(result, 'Order reconciliation batch finished');
+    const refunds = await processRefundBatch();
+    logger.info(refunds, 'Refund reconciliation batch finished');
     if (process.argv.includes('--once') || stopping) break;
     await setTimeout(5000, undefined, { signal: controller.signal }).catch(
       () => {},

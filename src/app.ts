@@ -1,3 +1,4 @@
+import { refundsRouter } from '@/modules/refunds/refunds.routes.js';
 import express from 'express';
 import {
   sellerRouter,
@@ -66,6 +67,7 @@ export function createApp(
   app.use('/api/v1', catalogueRouter());
   app.use('/api/v1', cartRouter());
   app.use('/api/v1', paymentsRouter());
+  app.use('/api/v1', refundsRouter());
   app.use('/api/v1', deliveryRouter());
   app.use('/api/v1', ordersRouter());
   app.use('/api/v1', sellerRouter());

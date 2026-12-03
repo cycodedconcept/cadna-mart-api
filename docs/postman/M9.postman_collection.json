@@ -1,0 +1,326 @@
+{
+  "info": {
+    "name": "CADNA Mart \u2014 M9 payment review and refunds",
+    "description": "Run requests individually. Admin MFA required. Set credentials and choose paymentId from review queue. Refund initiation moves money; use Paystack TEST mode and a verified late payment on an M8-expired cancelled order. Never put API keys in this collection. A processed refund removes the payment from the review queue.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "challengeToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "totpCode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminCsrfToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "paymentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refundKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refundReason",
+      "value": "Late payment received after order expiry",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Admin login \u2014 starts MFA",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/auth/login",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"challengeToken\", pm.response.json().data.challengeToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Optional first MFA enrollment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/auth/mfa/enroll",
+        "description": "Only run when admin login returns enrollmentRequired=true. Add the returned secret to an authenticator. Otherwise skip this request.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"challengeToken\": \"{{challengeToken}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin MFA verification",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/auth/mfa/verify",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"challengeToken\": \"{{challengeToken}}\",\n  \"code\": \"{{totpCode}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected status\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"adminCsrfToken\", pm.response.json().data.csrfToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Review queue \u2014 select payment explicitly",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/admin/payments?status=review_required&page=1",
+        "header": [],
+        "description": "Copy the intended payment data.payments[].id into paymentId. Do not select a payment blindly."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inspect payment, order and audit",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/admin/payments/{{paymentId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Initiate full late-payment refund \u2014 moves funds",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/admin/payments/{{paymentId}}/refund",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{adminCsrfToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{refundKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"{{refundReason}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Requires explicit operator decision. Full stored payment amount is sent to Paystack. Use test mode for this walkthrough. Keep refundKey and refundReason unchanged on retries."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get(\"refundKey\")) pm.collectionVariables.set(\"refundKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verify existing refund \u2014 no new refund",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/admin/payments/{{paymentId}}/refund/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{adminCsrfToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Resolved refund queue",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/admin/payments?status=refunded&page=1",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP status\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

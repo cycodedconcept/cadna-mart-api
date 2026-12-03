@@ -1,6 +1,6 @@
 # CADNA Mart API
 
-Milestones 0–8: Node.js 22+, Express 5, strict TypeScript, Prisma 6.19.3, MariaDB, zod, Vitest and Supertest.
+Milestones 0–9: Node.js 22+, Express 5, strict TypeScript, Prisma 6.19.3, MariaDB, zod, Vitest and Supertest.
 
 ## Local setup with XAMPP
 
@@ -116,3 +116,11 @@ Apply `npm run db:deploy` before running the new code. New checkout orders recei
 Run `npm run orders:work` alongside the API, or `npm run orders:start` after building. For a scheduled single pass use `npm run orders:work -- --once`. The worker checks up to 50 eligible orders per batch, retries provider failures on later passes and logs only batch counts. Deploy one worker initially; supervise/restart it and alert on failed batches. Stop with SIGINT/SIGTERM to finish the current bounded batch and disconnect.
 
 Unpaid expired orders release inventory exactly once when there is no payment or fresh provider verification confirms failure/abandonment. Uncertain payments retain inventory. Verified successful payments settle normally until release; successes received after release are marked `review_required` and require manual financial resolution. Inspect review-required payment records through controlled database access; refunds and a review dashboard are not included. Previously issued provider checkout links may still accept payment, so keep reconciliation and webhooks running after expiry. See [M8 contract](docs/api-contract.md#m8--order-expiry-and-payment-reconciliation).
+
+## M9 — Payment review and refunds
+
+Apply `npm run db:deploy` before using M9. Import [M9 Postman collection](docs/postman/M9.postman_collection.json) and run individual requests: admin login/MFA → review queue → inspect chosen payment/order → initiate refund → verify. Choose `paymentId` deliberately from the queue; refund initiation moves the full saved amount through Paystack. Use Paystack test credentials for local testing. Keep the same `refundKey` and reason on retries.
+
+This milestone refunds verified late payments on orders already cancelled by M8. Read access includes CUSTOMER_CARE; only SUPER_ADMIN and OPERATIONS_LEAD can initiate or verify refunds. The original order and inventory stay cancelled/released. `refunded` is a new payment status; adapt clients to display it. General returns, partial refunds and active-order cancellation are not included.
+
+Keep `npm run orders:work` (or production `npm run orders:start`) running to refresh refund statuses. The worker never initiates refunds. Unknown submissions need verification or a retry of the original request; failed/needs-attention refunds require provider-side investigation, followed by verification. View audit history through the admin payment detail. No bank details, API keys or raw provider payloads are stored in these records. See [M9 API contract](docs/api-contract.md#m9--admin-payment-review-and-late-payment-refunds) and [Paystack refund reference/recovery documentation](https://paystack.com/docs/payments/refunds/).
