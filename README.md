@@ -1,6 +1,6 @@
 # CADNA Mart API
 
-Milestones 0–9: Node.js 22+, Express 5, strict TypeScript, Prisma 6.19.3, MariaDB, zod, Vitest and Supertest.
+Milestones 0–10: Node.js 22+, Express 5, strict TypeScript, Prisma 6.19.3, MariaDB, zod, Vitest and Supertest.
 
 ## Local setup with XAMPP
 
@@ -124,3 +124,9 @@ Apply `npm run db:deploy` before using M9. Import [M9 Postman collection](docs/p
 This milestone refunds verified late payments on orders already cancelled by M8. Read access includes CUSTOMER_CARE; only SUPER_ADMIN and OPERATIONS_LEAD can initiate or verify refunds. The original order and inventory stay cancelled/released. `refunded` is a new payment status; adapt clients to display it. General returns, partial refunds and active-order cancellation are not included.
 
 Keep `npm run orders:work` (or production `npm run orders:start`) running to refresh refund statuses. The worker never initiates refunds. Unknown submissions need verification or a retry of the original request; failed/needs-attention refunds require provider-side investigation, followed by verification. View audit history through the admin payment detail. No bank details, API keys or raw provider payloads are stored in these records. See [M9 API contract](docs/api-contract.md#m9--admin-payment-review-and-late-payment-refunds) and [Paystack refund reference/recovery documentation](https://paystack.com/docs/payments/refunds/).
+
+## M10 — Seller orders and earnings
+
+Import [M10 Postman collection](docs/postman/M10.postman_collection.json). Sign in as a seller, list orders, select an owned order and inspect its items/pickup status. Seller responses exclude buyer phone/email and other buyer contact details, including nested snapshots. Other sellers' items and financial totals are hidden.
+
+`GET /api/v1/seller/earnings` returns the seller's saved item totals, CADNA commission and seller amounts for successfully paid active orders. Optional `from` and `to` ISO timestamps select a paidAt period (inclusive start, exclusive end). These are statements, not payouts. Historical order-item ownership controls access even if a product is later reassigned or deleted. See [M10 contract](docs/api-contract.md#m10--seller-orders-and-earnings).

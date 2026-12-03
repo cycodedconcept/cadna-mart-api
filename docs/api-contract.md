@@ -383,3 +383,19 @@ The existing `orders:work` / `orders:start` worker now also polls up to 50 nonpr
 Audit entries record refund request actor/reason, uncertain submission and observed status changes. Worker updates use a null actor. There is no application API to edit or delete audit records; all entries remain stored, while the detail response is bounded to the latest 50. Provider responses are checked for refund reference, transaction ID, mode, currency, amount and stable refund ID; unrelated bank/customer response fields are discarded.
 
 Errors include 404 `PAYMENT_NOT_FOUND` / `REFUND_NOT_FOUND`, 409 `REFUND_NOT_ELIGIBLE`, `REFUND_CONFLICT`, `REFUND_MISMATCH`, `REFUND_NOT_CONFIRMED`, `PAYMENT_MODE_MISMATCH`, 502 `REFUND_UNCERTAIN` / `PAYSTACK_ERROR`, and 503 `PAYMENTS_UNAVAILABLE`, using the normal AppError envelope.
+
+## M10 — Seller orders and earnings
+
+All endpoints require an active seller session/business and return `Cache-Control: no-store`. Other roles are denied. Ownership is the immutable `order_items.sellerId` snapshot, not current catalogue assignment; unrelated/missing order UUIDs return the same 404 `ORDER_NOT_FOUND`.
+
+| Method | Endpoint                    | Query                                                                                                                     |
+| ------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/seller/orders`     | `page` (default 1, 20 per page), optional order `status`; out-of-range pages clamp                                        |
+| GET    | `/api/v1/seller/orders/:id` | None                                                                                                                      |
+| GET    | `/api/v1/seller/earnings`   | Optional ISO datetime `from` inclusive and `to` exclusive, filtered by payment timestamp (`paidAt`); from must precede to |
+
+Seller order responses expose id/reference/status/timestamps/paymentStatus, earningsEligible, own items, own item totals and own shipment pickup/status/timestamps. Each item includes historical product ID, variant, name, quantity, unitPrice, total, commission and sellerAmount. Totals contain itemTotal, commission and sellerAmount, all integer kobo. Whole-order totals and other sellers' lines/shipments are omitted. Buyer phone, email, identity, delivery address and free-text instructions are never included; raw shipment snapshots are never serialized. Seller account login/session email is the seller's own email, not buyer contact.
+
+Earnings reports return from/to, orderCount and the same three money totals. Eligible orders must be processing/shipped/delivered, paymentStatus paid, have a succeeded payment record and a non-null paidAt. Pending, cancelled, unpaid, refunded and review-required cases are excluded. Values use immutable accounting snapshots, without recalculating current product prices or seller commercial terms. These statements are paid-order accounting, not delivered-only revenue recognition, settlement balances or executed payouts. Null seller ownership on historical items is not assigned to any seller automatically.
+
+An aggregate above the safe integer-kobo range returns 409 `STATEMENT_TOTAL_TOO_LARGE`; request a shorter period. Legacy orders may have no shipment. No customer contact or fulfilment-write endpoint is added, and no migration or dependency changes are required.
