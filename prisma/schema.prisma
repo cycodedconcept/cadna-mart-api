@@ -262,6 +262,7 @@ enum PaymentStatus {
   abandoned
   review_required
   succeeded
+  refunded
 }
 
 model Payment {
@@ -280,6 +281,9 @@ model Payment {
   paidAt           DateTime?
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
+
+  refund Refund?
+  audit  PaymentAudit[]
 
   @@map("payments")
 }
@@ -381,4 +385,46 @@ model SellerImage {
 
   @@index([sellerId])
   @@map("seller_images")
+}
+
+enum RefundStatus {
+  submitting
+  unknown
+  pending
+  processing
+  needs_attention
+  failed
+  processed
+}
+
+model Refund {
+  id             String       @id @default(uuid()) @db.Char(36)
+  paymentId      String       @unique @db.Char(36)
+  payment        Payment      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  reference      String       @unique @db.VarChar(64)
+  idempotencyKey String       @db.Char(36)
+  amount         BigInt       @db.UnsignedBigInt
+  reason         String       @db.VarChar(500)
+  status         RefundStatus @default(submitting)
+  providerId     String?      @unique @db.VarChar(20)
+  leaseUntil     DateTime?
+  checkedAt      DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([status, checkedAt])
+  @@map("refunds")
+}
+
+model PaymentAudit {
+  id        String   @id @default(uuid()) @db.Char(36)
+  paymentId String   @db.Char(36)
+  payment   Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  actorId   String?  @db.Char(36)
+  action    String   @db.VarChar(40)
+  note      String   @db.VarChar(500)
+  createdAt DateTime @default(now())
+
+  @@index([paymentId, createdAt, id])
+  @@map("payment_audit")
 }

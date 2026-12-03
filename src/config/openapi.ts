@@ -1,3 +1,4 @@
+import { refundPaths } from '@/modules/refunds/refunds.openapi.js';
 import { z } from 'zod';
 import { sellerPaths } from '@/modules/seller/seller.openapi.js';
 import { sellerCookie } from '@/modules/seller/seller.session.js';
@@ -37,6 +38,7 @@ export const openapi = {
     ...cartPaths,
     ...orderPaths,
     ...paymentPaths,
+    ...refundPaths,
     ...deliveryPaths,
     '/api/v1/health': {
       get: {

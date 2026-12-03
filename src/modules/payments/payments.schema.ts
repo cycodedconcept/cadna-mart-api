@@ -18,6 +18,7 @@ export const paymentSchema = z.object({
     'abandoned',
     'review_required',
     'succeeded',
+    'refunded',
   ]),
   authorizationUrl: z.string().url().nullable(),
   paidAt: z.iso.datetime().nullable(),

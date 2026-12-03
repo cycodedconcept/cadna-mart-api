@@ -15,7 +15,7 @@ export function config() {
     mode: env.PAYSTACK_SECRET_KEY.startsWith('sk_live_') ? 'live' : 'test',
   };
 }
-async function call<T extends z.ZodType>(
+export async function call<T extends z.ZodType>(
   path: string,
   schema: T,
   body?: object,

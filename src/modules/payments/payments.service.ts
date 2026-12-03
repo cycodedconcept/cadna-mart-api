@@ -12,7 +12,9 @@ export function present(payment: Payment) {
     amount: kobo(Number(payment.amount)),
     currency: payment.currency,
     status: payment.status,
-    authorizationUrl: ['succeeded', 'review_required'].includes(payment.status)
+    authorizationUrl: ['succeeded', 'review_required', 'refunded'].includes(
+      payment.status,
+    )
       ? null
       : payment.authorizationUrl,
     paidAt: payment.paidAt?.toISOString() ?? null,
@@ -39,7 +41,10 @@ export async function initialize(customerId: string, id: string) {
       where: { id, customerId },
       include: { payment: true },
     });
-    if (order.payment?.status === 'succeeded')
+    if (
+      order.payment &&
+      ['succeeded', 'refunded'].includes(order.payment.status)
+    )
       return { payment: order.payment, email: order.email, claimed: false };
     if (order.status !== 'pending' || order.paymentStatus !== 'unpaid')
       throw new AppError(
@@ -143,7 +148,8 @@ export async function apply(payment: Payment, data: VerifiedTransaction) {
         'Payment details do not match the order',
         'PAYMENT_MISMATCH',
       );
-    if (current.status === 'succeeded') return present(current);
+    if (['succeeded', 'refunded'].includes(current.status))
+      return present(current);
     if (data.status === 'success') {
       if (!data.paid_at)
         throw new AppError(
@@ -209,7 +215,8 @@ export async function verify(customerId: string, id: string) {
   const order = await owned(customerId, id);
   if (!order.payment)
     throw new AppError(404, 'Payment not found', 'PAYMENT_NOT_FOUND');
-  if (order.payment.status === 'succeeded') return present(order.payment);
+  if (['succeeded', 'refunded'].includes(order.payment.status))
+    return present(order.payment);
   if (order.payment.mode !== paystack.config().mode)
     throw new AppError(
       409,
@@ -223,7 +230,7 @@ export async function webhook(data: VerifiedTransaction) {
   // This Paystack account may also be used by other applications.
   if (!payment) return;
   assertMatch(payment, data);
-  if (payment.status === 'succeeded') return;
+  if (['succeeded', 'refunded'].includes(payment.status)) return;
   if (payment.mode !== paystack.config().mode)
     throw new AppError(
       409,
