@@ -1,6 +1,6 @@
 # CADNA Mart API
 
-Milestones 0–6: Node.js 22+, Express 5, strict TypeScript, Prisma 6.19.3, MariaDB, zod, Vitest and Supertest.
+Milestones 0–8: Node.js 22+, Express 5, strict TypeScript, Prisma 6.19.3, MariaDB, zod, Vitest and Supertest.
 
 ## Local setup with XAMPP
 
@@ -108,3 +108,11 @@ Sellers now manage their own products through `/api/v1/seller/*`. An MFA-authent
 Run `npm run db:deploy` and `npm run db:seed` before testing. Set `SELLER_APP_URL` for seller password recovery and add the seller frontend origin to `CORS_ORIGINS` when connecting a browser frontend. Production requires an HTTPS seller URL. No frontend is included. Import [M7 Postman collection](docs/postman/M7.postman_collection.json), fill in admin/seller credentials, and follow the ordered requests. Choose a PNG in the upload request's **Body → binary** tab. Initial invitations are returned to the admin for private sharing; no invitation email is sent automatically.
 
 Images are validated, re-encoded to WebP and stored in MariaDB, with a 100-image quota per seller. The public image URL becomes available after product approval. Admins also manage categories and seller pickup details/suspension. See [M7 report](docs/milestones/M7.md) and [API contract](docs/api-contract.md) for scope and limits.
+
+## M8 — Order expiry and reconciliation
+
+Apply `npm run db:deploy` before running the new code. New checkout orders receive a payment deadline, default 30 minutes (`ORDER_PAYMENT_WINDOW_MINUTES`, 5–1440). Existing orders keep null deadlines and are not automatically expired.
+
+Run `npm run orders:work` alongside the API, or `npm run orders:start` after building. For a scheduled single pass use `npm run orders:work -- --once`. The worker checks up to 50 eligible orders per batch, retries provider failures on later passes and logs only batch counts. Deploy one worker initially; supervise/restart it and alert on failed batches. Stop with SIGINT/SIGTERM to finish the current bounded batch and disconnect.
+
+Unpaid expired orders release inventory exactly once when there is no payment or fresh provider verification confirms failure/abandonment. Uncertain payments retain inventory. Verified successful payments settle normally until release; successes received after release are marked `review_required` and require manual financial resolution. Inspect review-required payment records through controlled database access; refunds and a review dashboard are not included. Previously issued provider checkout links may still accept payment, so keep reconciliation and webhooks running after expiry. See [M8 contract](docs/api-contract.md#m8--order-expiry-and-payment-reconciliation).

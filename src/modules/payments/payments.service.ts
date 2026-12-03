@@ -12,8 +12,9 @@ export function present(payment: Payment) {
     amount: kobo(Number(payment.amount)),
     currency: payment.currency,
     status: payment.status,
-    authorizationUrl:
-      payment.status === 'succeeded' ? null : payment.authorizationUrl,
+    authorizationUrl: ['succeeded', 'review_required'].includes(payment.status)
+      ? null
+      : payment.authorizationUrl,
     paidAt: payment.paidAt?.toISOString() ?? null,
   };
 }
@@ -45,6 +46,12 @@ export async function initialize(customerId: string, id: string) {
         409,
         'Order cannot be paid in its current state',
         'ORDER_NOT_PAYABLE',
+      );
+    if (order.paymentExpiresAt && order.paymentExpiresAt <= new Date())
+      throw new AppError(
+        409,
+        'Order payment window has expired',
+        'ORDER_PAYMENT_EXPIRED',
       );
     if (order.total === 0n)
       throw new AppError(
@@ -120,7 +127,7 @@ function assertMatch(payment: Payment, data: VerifiedTransaction) {
       'PAYMENT_MISMATCH',
     );
 }
-async function apply(payment: Payment, data: VerifiedTransaction) {
+export async function apply(payment: Payment, data: VerifiedTransaction) {
   assertMatch(payment, data);
   return repository.transaction(async (tx) => {
     await repository.lockOrder(tx, payment.orderId);
@@ -144,6 +151,21 @@ async function apply(payment: Payment, data: VerifiedTransaction) {
           'Successful payment has no payment timestamp',
           'PAYMENT_MISMATCH',
         );
+      if (order.stockReleasedAt) {
+        return present(
+          await tx.payment.update({
+            where: { id: current.id },
+            data: {
+              status: 'review_required',
+              transactionId: data.id,
+              paidAt: new Date(data.paid_at),
+              authorizationUrl: null,
+              initToken: null,
+              initLeaseUntil: null,
+            },
+          }),
+        );
+      }
       if (order.status !== 'pending' || order.paymentStatus !== 'unpaid')
         throw new AppError(
           409,
@@ -167,6 +189,8 @@ async function apply(payment: Payment, data: VerifiedTransaction) {
       });
       return present(updated);
     }
+    if (current.status === 'review_required' && current.paidAt)
+      return present(current);
     const status =
       data.status === 'failed' || data.status === 'abandoned'
         ? data.status

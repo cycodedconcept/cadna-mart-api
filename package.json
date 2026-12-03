@@ -24,7 +24,9 @@
     "db:seed": "tsx prisma/seed.ts",
     "admin:create": "tsx scripts/create-admin.ts",
     "mail:work": "tsx src/modules/auth/mail-worker.ts",
-    "mail:start": "node dist/modules/auth/mail-worker.js"
+    "mail:start": "node dist/modules/auth/mail-worker.js",
+    "orders:work": "tsx src/modules/orders/orders.worker.ts",
+    "orders:start": "node dist/modules/orders/orders.worker.js"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

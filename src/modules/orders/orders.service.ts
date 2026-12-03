@@ -1,3 +1,4 @@
+import { env } from '@/config/env.js';
 import {
   productPricing,
   serviceProtectionFee,
@@ -39,6 +40,8 @@ export function present(order: repository.StoredOrder) {
     createdAt: createdAt.toISOString(),
     paymentStatus,
     paidAt: paidAt?.toISOString() ?? null,
+    paymentExpiresAt: order.paymentExpiresAt?.toISOString() ?? null,
+    stockReleasedAt: order.stockReleasedAt?.toISOString() ?? null,
     customer: { fullName, email, phone, address, city, state, instructions },
     delivery: { address, city, state },
     items: order.items.map(
@@ -198,6 +201,9 @@ export async function create(
         const order = await tx.order.create({
           data: {
             customerId,
+            paymentExpiresAt: new Date(
+              Date.now() + env.ORDER_PAYMENT_WINDOW_MINUTES * 60000,
+            ),
             idempotencyKey: key,
             requestHash: hash,
             reference: `CADNA-${randomUUID()}`,

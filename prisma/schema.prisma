@@ -211,9 +211,13 @@ model Order {
   paymentStatus        OrderPaymentStatus @default(unpaid)
   paidAt               DateTime?
   serviceProtectionFee BigInt             @default(0) @db.UnsignedBigInt
+  paymentExpiresAt     DateTime?
+  stockReleasedAt      DateTime?
+  reconciledAt         DateTime?
 
   @@unique([customerId, idempotencyKey])
   @@index([customerId, createdAt, id])
+  @@index([status, paymentStatus, reconciledAt])
   @@map("orders")
 }
 

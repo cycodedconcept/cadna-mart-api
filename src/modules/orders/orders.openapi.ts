@@ -30,7 +30,7 @@ export const orderPaths = {
       ...common,
       summary: 'Create a pending order and allocate stock atomically',
       description:
-        'Authenticated customer only. Recalculates current prices; saves immutable product/contact snapshots. Requires a UUID Idempotency-Key scoped to the customer: identical parsed input replays with 200; changed input returns 409. Item order is significant. New orders require an owned, unexpired delivery quote and matching version. Total is subtotal plus serviceProtectionFee and the quoted deliveryFee. Shipment snapshots are created atomically with stock allocation; payment and fulfilment use separate endpoints.',
+        'Authenticated customer only. Recalculates current prices; saves immutable product/contact snapshots. Requires a UUID Idempotency-Key scoped to the customer: identical parsed input replays with 200; changed input returns 409. Item order is significant. New orders require an owned, unexpired delivery quote and matching version. Total is subtotal plus serviceProtectionFee and the quoted deliveryFee. paymentExpiresAt is the server payment deadline (null for legacy orders). After expiry the worker cancels safely releasable orders and records stockReleasedAt; replay keeps the original order. Shipment snapshots are created atomically with stock allocation; payment and fulfilment use separate endpoints.',
       parameters: [
         {
           name: 'X-CADNA-Client',

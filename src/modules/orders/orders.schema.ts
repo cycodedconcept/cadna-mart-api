@@ -67,6 +67,8 @@ export const orderSchema = quoteSchema.extend({
   shipments: z.array(shipmentSchema),
   paymentStatus: z.enum(['unpaid', 'paid']),
   paidAt: z.iso.datetime().nullable(),
+  paymentExpiresAt: z.iso.datetime().nullable(),
+  stockReleasedAt: z.iso.datetime().nullable(),
   customer: customerBody,
   delivery: z.object({
     address: z.string(),
