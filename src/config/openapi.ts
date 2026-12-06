@@ -1,3 +1,4 @@
+import { sellerOrderPaths } from '@/modules/seller-orders/seller-orders.openapi.js';
 import { refundPaths } from '@/modules/refunds/refunds.openapi.js';
 import { z } from 'zod';
 import { sellerPaths } from '@/modules/seller/seller.openapi.js';
@@ -34,6 +35,7 @@ export const openapi = {
   paths: {
     ...authPaths,
     ...sellerPaths,
+    ...sellerOrderPaths,
     ...cataloguePaths,
     ...cartPaths,
     ...orderPaths,

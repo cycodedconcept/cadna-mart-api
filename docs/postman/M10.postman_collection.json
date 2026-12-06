@@ -1,0 +1,156 @@
+{
+  "info": {
+    "name": "CADNA Mart \u2014 M10 seller orders and earnings",
+    "description": "Use an active seller login. Keep cookies enabled. Only historical owned order lines appear. No buyer contact data. Set from/to to the desired ISO paidAt period before the final request.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "sellerEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sellerPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "from",
+      "value": "2026-12-01T00:00:00Z",
+      "type": "string"
+    },
+    {
+      "key": "to",
+      "value": "2027-01-01T00:00:00Z",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Seller login",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/seller/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CADNA-Client",
+            "value": "web"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"{{sellerPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Owned orders",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/seller/orders?page=1",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200 && pm.response.json().data.orders.length) pm.collectionVariables.set(\"orderId\", pm.response.json().data.orders[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Own order detail",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/seller/orders/{{orderId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"No buyer contact fields\", () => { function check(v) { if (v && typeof v === \"object\") for (const [k,x] of Object.entries(v)) { pm.expect([\"email\",\"phone\",\"customerId\",\"instructions\",\"destination\",\"snapshot\"]).not.to.include(k); check(x); } } check(pm.response.json().data); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "All paid-order earnings",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/seller/earnings",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Earnings for selected period",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/seller/earnings?from={{from}}&to={{to}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

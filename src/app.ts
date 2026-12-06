@@ -1,3 +1,4 @@
+import { sellerOrdersRouter } from '@/modules/seller-orders/seller-orders.routes.js';
 import { refundsRouter } from '@/modules/refunds/refunds.routes.js';
 import express from 'express';
 import {
@@ -71,6 +72,7 @@ export function createApp(
   app.use('/api/v1', deliveryRouter());
   app.use('/api/v1', ordersRouter());
   app.use('/api/v1', sellerRouter());
+  app.use('/api/v1', sellerOrdersRouter());
   app.use('/api/v1', managementRouter());
   app.use('/api/v1', authRouter());
   if ((options.mode ?? env.NODE_ENV) === 'development') {
