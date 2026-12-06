@@ -1,10 +1,14 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma.js';
-// Explicit projection: never fetch buyer contact, address, instructions or other sellers' lines.
+// Explicit projection: never fetch buyer email/phone columns or other sellers' lines.
 export const selection = (sellerId: string) =>
   ({
     id: true,
     reference: true,
+    fullName: true,
+    address: true,
+    city: true,
+    state: true,
     status: true,
     createdAt: true,
     paidAt: true,

@@ -127,6 +127,6 @@ Keep `npm run orders:work` (or production `npm run orders:start`) running to ref
 
 ## M10 — Seller orders and earnings
 
-Import [M10 Postman collection](docs/postman/M10.postman_collection.json). Sign in as a seller, list orders, select an owned order and inspect its items/pickup status. Seller responses exclude buyer phone/email and other buyer contact details, including nested snapshots. Other sellers' items and financial totals are hidden.
+Import [M10 Postman collection](docs/postman/M10.postman_collection.json). Sign in as a seller, list orders, select an owned order and inspect its items/pickup status. Seller responses include buyer name, delivery address, city and state under customer, while excluding buyer phone/email and raw nested snapshots. Other sellers' items and financial totals are hidden.
 
 `GET /api/v1/seller/earnings` returns the seller's saved item totals, CADNA commission and seller amounts for successfully paid active orders. Optional `from` and `to` ISO timestamps select a paidAt period (inclusive start, exclusive end). These are statements, not payouts. Historical order-item ownership controls access even if a product is later reassigned or deleted. See [M10 contract](docs/api-contract.md#m10--seller-orders-and-earnings).

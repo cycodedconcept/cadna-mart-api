@@ -44,6 +44,12 @@ export const totalsSchema = z.strictObject({
 export const orderSchema = z.strictObject({
   id: z.uuid(),
   reference: z.string(),
+  customer: z.strictObject({
+    fullName: z.string(),
+    address: z.string(),
+    city: z.string(),
+    state: z.string(),
+  }),
   status,
   createdAt: z.iso.datetime(),
   paidAt: z.iso.datetime().nullable(),

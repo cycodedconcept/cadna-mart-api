@@ -15,7 +15,7 @@ const operation = (
     security: [{ sellerSession: [] }],
     parameters,
     description:
-      'Active seller only. Historical seller ownership; only own items and shipments. No buyer phone, email, identity, destination or free-text delivery instructions. Money is safe integer kobo. Earnings are accounting snapshots, not payouts.',
+      'Active seller only. Historical seller ownership; only own items and shipments. Buyer name, address, city and state are included; email, phone and free-text delivery instructions are excluded. Money is safe integer kobo. Earnings are accounting snapshots, not payouts.',
     responses: {
       200: {
         description: 'Success',

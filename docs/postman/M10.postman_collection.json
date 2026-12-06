@@ -108,7 +108,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"No buyer contact fields\", () => { function check(v) { if (v && typeof v === \"object\") for (const [k,x] of Object.entries(v)) { pm.expect([\"email\",\"phone\",\"customer\",\"customerId\",\"instructions\",\"destination\",\"snapshot\"]).not.to.include(k); check(x); } } check(pm.response.json().data); });"
+              "pm.test(\"No buyer contact fields\", () => { function check(v) { if (v && typeof v === \"object\") for (const [k,x] of Object.entries(v)) { pm.expect([\"email\",\"phone\",\"customerId\",\"instructions\",\"destination\",\"snapshot\"]).not.to.include(k); check(x); } } check(pm.response.json().data); });"
             ]
           }
         }

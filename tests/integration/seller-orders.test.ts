@@ -140,7 +140,7 @@ function get(cookie: string, path: string) {
 function privateFree(value: unknown) {
   const raw = JSON.stringify(value);
   expect(raw).not.toMatch(
-    /private-buyer|2348099999999|Private Buyer|Private buyer address|Other seller private item|Other seller warehouse/,
+    /private-buyer|2348099999999|Other seller private item|Other seller warehouse/,
   );
   function walk(v: unknown) {
     if (v && typeof v === 'object') {
@@ -148,7 +148,6 @@ function privateFree(value: unknown) {
         expect([
           'email',
           'phone',
-          'customer',
           'customerId',
           'instructions',
           'destination',
@@ -171,6 +170,12 @@ it('projects only own items/shipments and never serializes buyer contact or nest
     const data =
       path === 'orders' ? result.body.data.orders[0] : result.body.data;
     expect(schemas.orderSchema.safeParse(data).success).toBe(true);
+    expect(data.customer).toEqual({
+      fullName: 'Private Buyer',
+      address: 'Private buyer address',
+      city: 'Ikeja',
+      state: 'Lagos',
+    });
     expect(data.items).toHaveLength(1);
     expect(data.shipments).toHaveLength(1);
     expect(data.totals).toEqual({

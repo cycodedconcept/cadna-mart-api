@@ -11,6 +11,12 @@ function present(order: NonNullable<Awaited<ReturnType<typeof repo.find>>>) {
   return schema.orderSchema.parse({
     id: order.id,
     reference: order.reference,
+    customer: {
+      fullName: order.fullName,
+      address: order.address,
+      city: order.city,
+      state: order.state,
+    },
     status: order.status,
     createdAt: order.createdAt.toISOString(),
     paidAt: order.paidAt?.toISOString() ?? null,
