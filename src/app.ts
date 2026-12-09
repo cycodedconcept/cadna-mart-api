@@ -34,10 +34,12 @@ export function createApp(
     probe?: DatabaseProbe;
     rateLimit?: number;
     mode?: typeof env.NODE_ENV;
+    trustProxyHops?: number;
   } = {},
 ) {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', options.trustProxyHops ?? env.TRUST_PROXY_HOPS);
   app.use(requestId);
   app.use(
     pinoHttp({

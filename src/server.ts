@@ -5,7 +5,7 @@ import { logger } from '@/lib/logger.js';
 try {
   await prisma.$connect();
   logger.info('Database connected successfully');
-  const server = app.listen(env.PORT, () =>
+  const server = app.listen(env.PORT, '0.0.0.0', () =>
     logger.info({ port: env.PORT }, 'API listening'),
   );
   server.on('error', async () => {

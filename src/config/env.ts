@@ -20,6 +20,7 @@ export const envSchema = z
       .max(1440)
       .default(30),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
     AUTH_ENCRYPTION_KEY: z.string().regex(/^[a-f0-9]{64}$/i),
     APP_URL: z.string().url().default('http://localhost:5173'),
     SELLER_APP_URL: z.string().url().default('http://localhost:5175'),

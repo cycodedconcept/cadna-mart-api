@@ -88,6 +88,34 @@ describe('HTTP foundation', () => {
     expect(res.status).toBe(429);
     expect(res.body.code).toBe('RATE_LIMITED');
   });
+  it('isolates client limits behind one trusted proxy and ignores spoofed leftmost hops', async () => {
+    const proxied = createApp({
+      probe: async () => 1,
+      rateLimit: 1,
+      trustProxyHops: 1,
+    });
+    expect(
+      (
+        await request(proxied)
+          .get('/api/v1/health')
+          .set('X-Forwarded-For', '192.0.2.1')
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await request(proxied)
+          .get('/api/v1/health')
+          .set('X-Forwarded-For', '192.0.2.2')
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await request(proxied)
+          .get('/api/v1/health')
+          .set('X-Forwarded-For', '198.51.100.1, 192.0.2.1')
+      ).status,
+    ).toBe(429);
+  });
   it('serves generated docs only in development', async () => {
     const dev = createApp({ mode: 'development' });
     const res = await request(dev).get('/api/docs/openapi.json');
@@ -136,6 +164,22 @@ describe('HTTP foundation', () => {
   });
 });
 describe('configuration and value helpers', () => {
+  it('validates proxy hop configuration', () => {
+    const input = {
+      DATABASE_URL: 'mysql://root@localhost/application',
+      AUTH_ENCRYPTION_KEY: '1'.repeat(64),
+      CORS_ORIGINS: 'http://localhost:5173',
+    };
+    expect(parseEnv(input).TRUST_PROXY_HOPS).toBe(0);
+    expect(parseEnv({ ...input, TRUST_PROXY_HOPS: '1' }).TRUST_PROXY_HOPS).toBe(
+      1,
+    );
+    for (const value of ['true', '-1', '1.5', '11']) {
+      expect(() => parseEnv({ ...input, TRUST_PROXY_HOPS: value })).toThrow(
+        'TRUST_PROXY_HOPS',
+      );
+    }
+  });
   it('fails fast without exposing values', () => {
     expect(() => parseEnv({ DATABASE_URL: 'secret' })).toThrow(
       'Invalid environment',
