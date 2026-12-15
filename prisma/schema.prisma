@@ -289,20 +289,21 @@ model Payment {
 }
 
 model Seller {
-  id            String             @id @default(uuid()) @db.Char(36)
-  code          String             @unique @db.VarChar(80)
-  name          String             @db.VarChar(120)
-  pickupAddress String             @db.VarChar(500)
-  city          String             @db.VarChar(120)
-  state         String             @db.VarChar(120)
-  instructions  String             @db.Text
-  active        Boolean            @default(true)
-  products      Product[]
-  commissionBps Int                @default(1000) @db.UnsignedInt
-  pricingMode   String             @default("included") @db.VarChar(10)
-  users         User[]
-  invitations   SellerInvitation[]
-  uploads       SellerImage[]
+  id             String             @id @default(uuid()) @db.Char(36)
+  code           String             @unique @db.VarChar(80)
+  name           String             @db.VarChar(120)
+  pickupAddress  String             @db.VarChar(500)
+  city           String             @db.VarChar(120)
+  state          String             @db.VarChar(120)
+  instructions   String             @db.Text
+  active         Boolean            @default(true)
+  products       Product[]
+  commissionBps  Int                @default(1000) @db.UnsignedInt
+  pricingMode    String             @default("included") @db.VarChar(10)
+  users          User[]
+  invitations    SellerInvitation[]
+  operatorAudits OperatorAudit[]
+  uploads        SellerImage[]
 
   @@map("sellers")
 }
@@ -427,4 +428,21 @@ model PaymentAudit {
 
   @@index([paymentId, createdAt, id])
   @@map("payment_audit")
+}
+
+model OperatorAudit {
+  id                String   @id @default(uuid()) @db.Char(36)
+  operationId       String   @unique @db.Char(36)
+  sellerId          String   @db.Char(36)
+  seller            Seller   @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  action            String   @db.VarChar(40)
+  approvalReference String   @db.VarChar(160)
+  operatorReference String   @db.VarChar(160)
+  reason            String   @db.VarChar(160)
+  buildId           String   @db.Char(40)
+  inputHash         String   @db.Char(64)
+  createdAt         DateTime @default(now())
+
+  @@index([sellerId, createdAt, id])
+  @@map("operator_audit")
 }

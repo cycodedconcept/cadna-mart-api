@@ -1,0 +1,334 @@
+{
+  "reviewDate": "2026-12-14",
+  "acceptanceRun": "cadna-stg-20261211-774a7b83",
+  "deployment": {
+    "projectId": "ab66d155-fe5d-4ef3-811d-06fd423504d0",
+    "projectName": "cadna-mart-staging",
+    "environment": "production (staging-only)",
+    "serviceId": "c69b74cf-29e7-459f-a58f-896d384f5224",
+    "deploymentId": "2a7a6291-0656-42a9-ae5c-98bb4961f0d8",
+    "status": "SUCCESS",
+    "commit": "1975a6b696d67bce733aa94f502b03a8f7532bee",
+    "repository": "cycodedconcept/cadna-mart-api",
+    "branch": "feature/railway-deployment",
+    "autoDeploy": {
+      "canEnable": true,
+      "enabled": true,
+      "reason": null
+    },
+    "waitForCI": false,
+    "buildCommand": "npm run build",
+    "startCommand": "node dist/server.js",
+    "preDeployCommand": ["npm run db:deploy"],
+    "preDeployTimeoutSeconds": null,
+    "restartRetries": 10
+  },
+  "backup": {
+    "createdAt": "2026-12-13T12:40:43.772Z",
+    "version": "8.4.13",
+    "method": "mysqldump 8.4.13 --single-transaction; SSH stdout encrypted directly with AES-256-GCM",
+    "sha256": "9080673ea729f1a6983322b6f4a2677f935f974dc3ea5a9811c0d90781b69124",
+    "encryptedBytes": 35528,
+    "backupPath": "/Users/mac/.codex/backups/cadna-mart/M10B-20261213/encrypted/staging.sql.aes256gcm"
+  },
+  "backupPermissions": {
+    "directory": "0700",
+    "ciphertext": "0600",
+    "separateKeyFile": "0600"
+  },
+  "restoration": {
+    "restoredAt": "2026-12-14T05:14:20.067Z",
+    "checksumVerified": true,
+    "aesGcmAuthenticated": true,
+    "plaintextWrittenToDisk": false,
+    "database": "cadna_m10b_rehearsal_20261213_test",
+    "version": "8.4.13",
+    "localUuid": "e35b3b0e-f6f2-11f1-b2f9-3a7594e462af",
+    "containerId": "2fe42dc5e291",
+    "loopbackPort": 33317,
+    "encryptedBytes": 35528,
+    "sha256": "9080673ea729f1a6983322b6f4a2677f935f974dc3ea5a9811c0d90781b69124"
+  },
+  "restorationComparison": {
+    "all24TableDefinitionsMatchAfterRedundantCharsetNormalization": true,
+    "all24TableContentsMatch": true,
+    "migrations": 10,
+    "totalRows": 30,
+    "customerAndAdminPreserved": true,
+    "twoCategoriesPreserved": true,
+    "revokedSessionAbsencePreserved": true
+  },
+  "sourceTableCounts": [
+    {
+      "table": "_prisma_migrations",
+      "rows": 10
+    },
+    {
+      "table": "auth_throttles",
+      "rows": 4
+    },
+    {
+      "table": "categories",
+      "rows": 2
+    },
+    {
+      "table": "delivery_pricing",
+      "rows": 0
+    },
+    {
+      "table": "delivery_requests",
+      "rows": 0
+    },
+    {
+      "table": "mail_jobs",
+      "rows": 0
+    },
+    {
+      "table": "mfa_challenges",
+      "rows": 0
+    },
+    {
+      "table": "order_items",
+      "rows": 0
+    },
+    {
+      "table": "orders",
+      "rows": 0
+    },
+    {
+      "table": "password_resets",
+      "rows": 0
+    },
+    {
+      "table": "payment_audit",
+      "rows": 0
+    },
+    {
+      "table": "payments",
+      "rows": 0
+    },
+    {
+      "table": "product_images",
+      "rows": 0
+    },
+    {
+      "table": "product_specifications",
+      "rows": 0
+    },
+    {
+      "table": "products",
+      "rows": 0
+    },
+    {
+      "table": "recovery_codes",
+      "rows": 10
+    },
+    {
+      "table": "refunds",
+      "rows": 0
+    },
+    {
+      "table": "seller_images",
+      "rows": 0
+    },
+    {
+      "table": "seller_invitations",
+      "rows": 0
+    },
+    {
+      "table": "sellers",
+      "rows": 0
+    },
+    {
+      "table": "sessions",
+      "rows": 1
+    },
+    {
+      "table": "settings",
+      "rows": 0
+    },
+    {
+      "table": "shipments",
+      "rows": 0
+    },
+    {
+      "table": "users",
+      "rows": 3
+    }
+  ],
+  "migration": {
+    "completedAt": "2026-12-14T05:17:56.117Z",
+    "durationMs": 3984,
+    "version": "8.4.13",
+    "localDatabase": "cadna_m10b_rehearsal_20261213_test",
+    "beforeTables": 24,
+    "afterTables": 25,
+    "beforeMigrations": 10,
+    "afterMigrations": 11,
+    "oldMigrationChecksumsUnchanged": true,
+    "allOriginalApplicationRowsUnchanged": true,
+    "allOriginalTableDefinitionsUnchanged": true,
+    "noUnfinishedOrRolledBackMigrations": true,
+    "auditRows": 0,
+    "constraints": [
+      {
+        "CONSTRAINT_NAME": "operator_audit_operationId_key",
+        "CONSTRAINT_TYPE": "UNIQUE"
+      },
+      {
+        "CONSTRAINT_NAME": "operator_audit_sellerId_fkey",
+        "CONSTRAINT_TYPE": "FOREIGN KEY"
+      },
+      {
+        "CONSTRAINT_NAME": "PRIMARY",
+        "CONSTRAINT_TYPE": "PRIMARY KEY"
+      }
+    ],
+    "indexes": [
+      {
+        "INDEX_NAME": "operator_audit_operationId_key",
+        "COLUMN_NAME": "operationId",
+        "SEQ_IN_INDEX": "1",
+        "NON_UNIQUE": "0"
+      },
+      {
+        "INDEX_NAME": "operator_audit_sellerId_createdAt_id_idx",
+        "COLUMN_NAME": "sellerId",
+        "SEQ_IN_INDEX": "1",
+        "NON_UNIQUE": "1"
+      },
+      {
+        "INDEX_NAME": "operator_audit_sellerId_createdAt_id_idx",
+        "COLUMN_NAME": "createdAt",
+        "SEQ_IN_INDEX": "2",
+        "NON_UNIQUE": "1"
+      },
+      {
+        "INDEX_NAME": "operator_audit_sellerId_createdAt_id_idx",
+        "COLUMN_NAME": "id",
+        "SEQ_IN_INDEX": "3",
+        "NON_UNIQUE": "1"
+      },
+      {
+        "INDEX_NAME": "PRIMARY",
+        "COLUMN_NAME": "id",
+        "SEQ_IN_INDEX": "1",
+        "NON_UNIQUE": "0"
+      }
+    ],
+    "foreignKeys": [
+      {
+        "DELETE_RULE": "RESTRICT",
+        "UPDATE_RULE": "CASCADE",
+        "REFERENCED_TABLE_NAME": "sellers"
+      }
+    ]
+  },
+  "provisioning": {
+    "completedAt": "2026-12-14T05:18:34.438Z",
+    "localDatabase": "cadna_m10b_rehearsal_20261213_test",
+    "checks": 12,
+    "passed": 12,
+    "results": [
+      {
+        "name": "dry-run leaves all tables unchanged",
+        "passed": true
+      },
+      {
+        "name": "incorrect target rejected",
+        "passed": true
+      },
+      {
+        "name": "incorrect confirmation rejected",
+        "passed": true
+      },
+      {
+        "name": "one inactive seller and one audit, no unrelated changes",
+        "passed": true
+      },
+      {
+        "name": "duplicate execution rejected without writes",
+        "passed": true
+      },
+      {
+        "name": "reconciliation reads only",
+        "passed": true
+      },
+      {
+        "name": "concurrent duplicate creates only one additional seller and audit",
+        "passed": true
+      },
+      {
+        "name": "audit insertion failure rolls back seller",
+        "passed": true
+      },
+      {
+        "name": "lost acknowledgement is reconciled with no automatic retry",
+        "passed": true
+      },
+      {
+        "name": "normal activation invitation acceptance login and revocation services",
+        "passed": true
+      },
+      {
+        "name": "application read routes remain compatible",
+        "passed": true
+      },
+      {
+        "name": "all restored baseline rows remain byte-equivalent",
+        "passed": true
+      }
+    ],
+    "originalRecordsPreserved": true,
+    "localApplicationHttpRequests": 3,
+    "stagingHttpRequests": 0,
+    "localSellersCreated": 3,
+    "localAuditRowsCreated": 3,
+    "localSellerUsersCreated": 1,
+    "localSessionRevoked": true
+  },
+  "crossDeployment": {
+    "checks": 5,
+    "passed": 5,
+    "writeCalls": 0,
+    "realDatabaseConnections": 0,
+    "sameCommitReconciliation": true,
+    "oldCommitRejectedBeforeDatabase": true,
+    "changingCommitConflictsWithStoredIntent": true,
+    "reexecutionBlockedByOperationAndCode": true
+  },
+  "remainingStagingBudget": {
+    "httpAttempts": 32,
+    "sessionSlots": 3
+  },
+  "stagingHttpAttemptsConsumed": 0,
+  "sourceChangesMade": false,
+  "gitPublished": false,
+  "regression": {
+    "exitCode": 0,
+    "durationSeconds": 222.93,
+    "database": "cadna_m10b_regression_20261214_test",
+    "restoredRehearsalDatabaseUsedForResettingTests": false,
+    "testsPassed": 509,
+    "testFilesPassed": 17,
+    "testDurationSeconds": 169.58,
+    "formatLintTypecheckBuildPassed": true,
+    "webhookBoundaryFailureObserved": false
+  },
+  "resources": {
+    "hostFreeSpaceGiBApprox": 25,
+    "dockerMemoryBytes": 8221093888,
+    "dockerCpus": 4,
+    "localMysqlMemoryLimitGiB": 2,
+    "localMysqlCpuLimit": 2
+  },
+  "finalChecks": {
+    "secretScanPassed": true,
+    "originalTenMigrationFilesUnchanged": true,
+    "lockfileUnchanged": true,
+    "acceptanceLedgerBudgetUnchanged": true,
+    "gitDiffCheckPassed": true
+  },
+  "localContainerStopped": true,
+  "localRehearsalVolumeRetained": true
+}

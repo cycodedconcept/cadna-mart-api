@@ -9,6 +9,7 @@ export function migrateTestDatabase() {
 }
 export async function resetTestDatabase() {
   await prisma.$transaction([
+    prisma.operatorAudit.deleteMany(),
     prisma.paymentAudit.deleteMany(),
     prisma.refund.deleteMany(),
     prisma.shipment.deleteMany(),
