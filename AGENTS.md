@@ -12,3 +12,12 @@
 - Write `docs/milestones/M<n>.md` at the end of each milestone with scope, validation results and limitations.
 - Run `npm run validate` before completing work. Keep migrations and package-lock.json committed.
 - Use conventional commits. After completing and validating each milestone, commit and push its branch to GitHub (user preference updated 2026-11-29).
+
+## M10C dependency security requirements
+
+- M10C overrides the automatic publication preference above: stop after local implementation, validation and documentation. Commit, push, PR creation, merge and deployment require explicit owner authorization after review.
+- Keep remediation limited to compatible dependency resolutions. Keep Prisma CLI and Client aligned; do not automatically downgrade Prisma, upgrade to Prisma 7, or use `npm audit fix --force`.
+- Assess both full and omit-dev audits because the documented deployment retains development tooling. Verify advisory ranges, installed paths and scoped overrides; a clean audit alone is not proof of application security.
+- Validate the scoped Effect override with Prisma configuration loading, generation, schema validation, unchanged migration checksums and local MySQL regression checks. Reassess and remove the override when a compatible parent release supplies the fix.
+- Use disposable local MySQL 8.4.13 and synthetic data for M10C. Preserve all eleven migrations and existing API contracts. No Railway/Truehost access, deployment/configuration changes, staging requests or reuse of prior acceptance authorization.
+- Preserve uncommitted operational evidence in the primary worktree. Include only reviewed dependency changes and sanitized M10C documentation in the candidate.
