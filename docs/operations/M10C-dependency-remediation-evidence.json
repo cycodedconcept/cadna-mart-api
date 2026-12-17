@@ -1,0 +1,304 @@
+{
+  "milestone": "M10C",
+  "assessmentDate": "2026-12-16",
+  "status": "PASS_LOCAL_OWNER_REVIEW_REQUIRED",
+  "baseCommit": "52ca5ee2a64642b8c16b78936eb0225802cd8f6c",
+  "branch": "feature/m10c-dependency-security",
+  "proposedTarget": "feature/railway-deployment",
+  "github": {
+    "targetShaVerified": true,
+    "protected": false,
+    "effectiveRules": [],
+    "published": false
+  },
+  "environment": {
+    "node": "22.15.0",
+    "npm": "10.9.2",
+    "platform": "macOS",
+    "mysql": "8.4.13"
+  },
+  "advisories": [
+    {
+      "id": "GHSA-ghv9-86vm-4v8m",
+      "package": "cross-spawn",
+      "affected": ">=7.0.0 <7.1.0",
+      "patched": "7.1.0",
+      "npmSeverity": "critical",
+      "maintainerSeverity": "high",
+      "source": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m"
+    },
+    {
+      "id": "GHSA-m6qr-m48x-3xhh",
+      "package": "cross-spawn",
+      "affected": ">=7.0.4 <7.1.0",
+      "patched": "7.1.0",
+      "npmSeverity": "high",
+      "source": "https://github.com/advisories/GHSA-m6qr-m48x-3xhh"
+    },
+    {
+      "id": "GHSA-w3gc-668g-rf8f",
+      "package": "cross-spawn",
+      "affected": ">=7.0.0 <7.1.1",
+      "patched": "7.1.1",
+      "npmSeverity": "high",
+      "source": "https://github.com/advisories/GHSA-w3gc-668g-rf8f"
+    },
+    {
+      "id": "GHSA-7589-6fvf-x4pw",
+      "package": "effect",
+      "affected": "<=3.22.0",
+      "patched": "3.22.1",
+      "npmSeverity": "high",
+      "maintainerSeverity": "moderate",
+      "source": "https://github.com/advisories/GHSA-7589-6fvf-x4pw"
+    },
+    {
+      "id": "GHSA-3924-r96c-gp9w",
+      "package": "minimatch",
+      "affected": ">=11.0.6 <=11.0.9",
+      "patched": "11.0.10",
+      "npmSeverity": "low",
+      "source": "https://github.com/advisories/GHSA-3924-r96c-gp9w"
+    }
+  ],
+  "baseline": {
+    "full": {
+      "exitCode": 1,
+      "uniqueAdvisories": 5,
+      "affectedPackageEntries": 5,
+      "severity": {
+        "critical": 1,
+        "high": 3,
+        "moderate": 0,
+        "low": 1,
+        "info": 0
+      }
+    },
+    "production": {
+      "exitCode": 1,
+      "uniqueAdvisories": 1,
+      "affectedPackageEntries": 3,
+      "severity": {
+        "critical": 0,
+        "high": 3,
+        "moderate": 0,
+        "low": 0,
+        "info": 0
+      }
+    }
+  },
+  "final": {
+    "full": {
+      "auditReportVersion": 2,
+      "vulnerabilities": {},
+      "metadata": {
+        "vulnerabilities": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        },
+        "dependencies": {
+          "prod": 134,
+          "dev": 387,
+          "optional": 87,
+          "peer": 40,
+          "peerOptional": 0,
+          "total": 548
+        }
+      }
+    },
+    "production": {
+      "auditReportVersion": 2,
+      "vulnerabilities": {},
+      "metadata": {
+        "vulnerabilities": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        },
+        "dependencies": {
+          "prod": 134,
+          "dev": 387,
+          "optional": 87,
+          "peer": 40,
+          "peerOptional": 0,
+          "total": 548
+        }
+      }
+    },
+    "exitCodes": [0, 0],
+    "uniqueAdvisories": 0
+  },
+  "packageChanges": [
+    {
+      "path": "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch",
+      "before": "11.0.8",
+      "after": "11.0.13",
+      "changedFields": ["integrity", "resolved", "version"]
+    },
+    {
+      "path": "node_modules/cross-spawn",
+      "before": "7.0.6",
+      "after": "7.1.2",
+      "changedFields": ["integrity", "resolved", "version"]
+    },
+    {
+      "path": "node_modules/effect",
+      "before": "3.21.0",
+      "after": "3.22.1",
+      "changedFields": ["integrity", "resolved", "version"]
+    }
+  ],
+  "unchangedVersions": {
+    "prisma": "6.19.3",
+    "@prisma/client": "6.19.3",
+    "@prisma/config": "6.19.3",
+    "eslint": "9.39.5",
+    "typescript-eslint": "8.72.2",
+    "otherMinimatch": "3.1.5"
+  },
+  "strategy": {
+    "cross-spawn": "normal compatible lockfile refresh through eslint ^7.0.6",
+    "minimatch": "normal lockfile refresh within existing typescript-estree override ^11.0.1",
+    "effect": "exact 3.22.1 override scoped to @prisma/config; latest stable Prisma 6 remains 6.19.3"
+  },
+  "lockfileSha256": "293c17e4ca177055c2bc6ae61af1abc365dc7e5f9134c37b9befc95088981741",
+  "validation": {
+    "cleanInstall": "npm ci --include=dev passed",
+    "engineConflicts": 0,
+    "npmLsExitCode": 0,
+    "npmRunValidate": {
+      "exitCode": 0,
+      "testFiles": 17,
+      "tests": 509,
+      "durationSeconds": 216.52,
+      "fullSuiteRuns": 1
+    },
+    "formatting": "pass",
+    "eslint": "pass",
+    "typescript": "pass",
+    "productionBuild": "pass",
+    "prismaGeneration": "pass",
+    "prismaSchemaValidation": "pass",
+    "configChecks": [
+      "defineConfig",
+      "legacy package configuration",
+      "valid TypeScript configuration",
+      "invalid configuration rejection"
+    ],
+    "mysql": {
+      "mysqlVersion": "8.4.13",
+      "migrationCount": 11,
+      "migrations": [
+        {
+          "name": "20261116000000_baseline",
+          "sha256": "ff49782ab5e428179fc064d30f24028965ed147b6c84275dbd4085c795c7fb7f"
+        },
+        {
+          "name": "20261116010000_authentication",
+          "sha256": "05477d09a0c23c9e14dcae99d563111382be6ff42e0f1d0205e5428fcec5108a"
+        },
+        {
+          "name": "20261122000000_catalogue",
+          "sha256": "df02e7efe77a9dc3099adc559107e1bde02a48fb8c93dd7492569c0cc7985d15"
+        },
+        {
+          "name": "20261128000000_orders",
+          "sha256": "173b30e2533827776360277249c2df6d636ab00b56226927fd3c06e7661088d2"
+        },
+        {
+          "name": "20261129000000_payments",
+          "sha256": "468effadf0321e91c4f6b57267f6117e166e181bae67677b8999ad758407276a"
+        },
+        {
+          "name": "20261130000000_delivery",
+          "sha256": "df5e09b0386abd1db55c4248b391b6efa26980b7988727b0807117c494ff2016"
+        },
+        {
+          "name": "20261130010000_seller_fees",
+          "sha256": "8d3be4445c8506e98f253823514f3933668c1cbc8e39c5a438877de7e4c98cb5"
+        },
+        {
+          "name": "20261201000000_seller_portal",
+          "sha256": "0eb4960da6bcafb5291da98b407d1b88a4350ad4763a5d072def11a6ade78863"
+        },
+        {
+          "name": "20261202000000_order_expiry",
+          "sha256": "694fb2493ac3fd8c48970826a964474e3101853d68d3c006f54f36f35e6c2ea3"
+        },
+        {
+          "name": "20261203000000_refunds",
+          "sha256": "8ffa6f696e40860d6ad20d40ffbf388b261c242e438326ce5e330305ff715b65"
+        },
+        {
+          "name": "20261211000000_operator_audit",
+          "sha256": "22b3846049815a6b0ac9e496a01025c6220fba7a4f7ff1bdeefe095f09340465"
+        }
+      ],
+      "transactionCommit": "pass",
+      "transactionRollback": "pass",
+      "concurrentQueries": 8,
+      "connectionLimit": 3,
+      "startup": "pass",
+      "sigtermShutdown": "pass",
+      "observedPrismaErrors": 0,
+      "observedTokioPanics": 0
+    },
+    "postman": {
+      "collections": 7,
+      "requests": 88,
+      "scripts": 93,
+      "allScriptsParse": true,
+      "byteIdenticalToRelease": true,
+      "requestsExecuted": 0
+    },
+    "privateStagingCollection": {
+      "requests": 85,
+      "scripts": 158,
+      "scriptsParse": true,
+      "requestsExecuted": 0
+    },
+    "macosTooling": "child-process argument round trip and five matching checks passed",
+    "linuxTooling": {
+      "platform": "linux",
+      "node": "22.24.0",
+      "spawnArgumentRoundTrip": "pass",
+      "fileMatching": "pass",
+      "networkDisabled": true
+    },
+    "windowsTooling": "not executed; no Windows environment",
+    "secretReview": {
+      "scope": "six changed candidate files; credential URL, private key and token patterns plus manual review",
+      "findings": 0,
+      "dedicatedScannerAvailable": false
+    },
+    "finalFormatting": "pass",
+    "gitDiffCheck": "pass"
+  },
+  "restrictions": {
+    "remoteDatabaseConnections": 0,
+    "stagingRequests": 0,
+    "stagingSessionsCreated": 0,
+    "deployments": 0,
+    "migrationChanges": 0,
+    "apiChanges": 0,
+    "commits": 0,
+    "pushes": 0,
+    "pullRequestsCreated": 0
+  },
+  "limitations": [
+    "Effect override departs from upstream exact pin; locally validated, not an upstream support guarantee",
+    "Windows command parsing not exercised",
+    "Full application Linux deployment not exercised",
+    "ESLint 9.39.5 and git-raw-commits 4.0.0 install deprecation notices remain",
+    "No configured dedicated secret scanner; scoped changed-file review only",
+    "Clean audit is not a complete application security assessment"
+  ],
+  "finalReviewDate": "2026-12-17"
+}
