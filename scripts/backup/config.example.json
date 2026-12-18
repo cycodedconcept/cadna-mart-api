@@ -1,0 +1,17 @@
+{
+  "destination": "/Users/mac/Backups/cadna-mart/encrypted",
+  "keyFile": "/Users/mac/.codex/backups/cadna-mart/M10B-20261213/keys/backup.key",
+  "maxBytes": 268435456,
+  "timeoutMs": 600000,
+  "source": {
+    "kind": "railway-staging",
+    "railwayBin": "/Users/mac/.npm-global/bin/railway",
+    "identityFile": "/Users/mac/.ssh/cadna-railway-staging",
+    "expectedServerUuid": "00000000-0000-4000-8000-000000000000",
+    "database": "REPLACE_FROM_PRIVATE_BASELINE",
+    "project": "ab66d155-fe5d-4ef3-811d-06fd423504d0",
+    "environment": "88abb218-3093-43c6-8ee4-87210febdbef",
+    "service": "468f950e-7736-470b-b88d-cababb911fe5"
+  },
+  "retention": { "daily": 7, "weekly": 4, "deleteEnabled": false }
+}
