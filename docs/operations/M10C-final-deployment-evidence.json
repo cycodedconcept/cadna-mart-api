@@ -1,0 +1,535 @@
+{
+  "status": "PASS",
+  "date": "2026-12-18",
+  "authorization": "Owner approved exact M10C deployment, three sequential public GET attempts, zero new sessions and no intentional data mutations. Quiet window explicitly confirmed.",
+  "approvedCommit": "2fcf322433ad1870345e9f6c6bf7236ff13d2e67",
+  "approvedTree": "663ffcd7727c75a98b69da329b5982f424c98455",
+  "newDeploymentId": "2d41bbc6-c5a0-4efb-9be9-eae69aa393e9",
+  "deploymentAttempts": 1,
+  "target": {
+    "project": "ab66d155-fe5d-4ef3-811d-06fd423504d0",
+    "environment": "88abb218-3093-43c6-8ee4-87210febdbef",
+    "apiService": "c69b74cf-29e7-459f-a58f-896d384f5224",
+    "databaseService": "468f950e-7736-470b-b88d-cababb911fe5"
+  },
+  "preflight": {
+    "remoteCommitAndTreeMatch": true,
+    "automaticDeploymentEnabled": false,
+    "apiStatus": "SUCCESS",
+    "mysqlStatus": "SUCCESS",
+    "mysqlDeployment": "03783523-788f-467f-a399-814712d3340e",
+    "mysqlVolume": {
+      "mountPath": "/var/lib/mysql",
+      "state": "READY",
+      "sizeMB": 500,
+      "usedMB": 176.652288
+    },
+    "unrelatedDeploymentObserved": false,
+    "currentSettingsVerification": "passed on resume; current build/start/healthcheck/preDeploy settings match expected values",
+    "variablesUnchanged": "PASS: all 22 variable fingerprints and install/prune/Node settings match before/after",
+    "authenticationKeyContinuity": "PASS owner-executed",
+    "trialCapacity": {
+      "isTrialing": true,
+      "daysRemaining": 22,
+      "remainingCredit": 3.5549352889010573,
+      "freePlanExhausted": false
+    },
+    "currentBillingPeriodUsageDollars": 0.4030782256887616
+  },
+  "validationRetained": {
+    "testsPassed": 509,
+    "fullAuditFindings": 0,
+    "productionAuditFindings": 0,
+    "localMysqlVersion": "8.4.13",
+    "localMigrationChecksumsUnchanged": 11,
+    "githubCi": "unavailable; owner accepted equivalent local validation"
+  },
+  "approvedDependencyVersions": {
+    "cross-spawn": "7.1.2",
+    "nested minimatch": "11.0.13",
+    "effect": "3.22.1",
+    "prisma": "6.19.3",
+    "@prisma/client": "6.19.3",
+    "@prisma/config": "6.19.3"
+  },
+  "newLinuxRuntimeVerification": {
+    "status": "PASS",
+    "platform": "linux",
+    "apiNode": "22.23.5",
+    "verifierNode": "22.23.5",
+    "buildReportedNode": "22.24.0",
+    "note": "Actual API process version independently checked through its executable; both are supported Node 22. Patch difference retained rather than conflated."
+  },
+  "actualInstalledRemediatedVersions": {
+    "crossSpawn": "7.1.2",
+    "minimatch": "11.0.13",
+    "effect": "3.22.1",
+    "prisma": "6.19.3",
+    "client": "6.19.3",
+    "config": "6.19.3"
+  },
+  "smokeTests": [
+    {
+      "route": "/api/v1/health",
+      "attemptedAt": "2026-12-17T19:00:11.988Z",
+      "sentRequestId": "39eb8b8d-22af-47ae-ab0e-f7847385df3a",
+      "result": "PASS",
+      "httpStatus": 200,
+      "durationMs": 835,
+      "requestId": "fa72731f-2ec6-46ad-99e6-2d5536eedc32",
+      "completedAt": "2026-12-17T19:00:12.826Z",
+      "checks": {
+        "http200": true,
+        "jsonContentType": true,
+        "responseStructure": true,
+        "responseRequestIdentifierPresent": true
+      },
+      "databaseConnected": true,
+      "runnerOriginalResult": "FAIL due to incorrect request-ID echo assumption",
+      "correction": "Existing request-id middleware intentionally generates a fresh UUID; response ID presence is verified, echo is not part of contract. No request repeated."
+    },
+    {
+      "route": "/api/v1/categories",
+      "attemptedAt": "2026-12-18T09:17:10.376Z",
+      "sentRequestId": "fb342f01-d589-4537-ba01-3b43bf12ad94",
+      "result": "PASS",
+      "httpStatus": 200,
+      "durationMs": 1675,
+      "requestId": "b28051da-fd2f-41bf-8fa0-9973306c8de6",
+      "completedAt": "2026-12-18T09:17:12.056Z",
+      "checks": {
+        "http200": true,
+        "jsonContentType": true,
+        "responseStructure": true,
+        "responseRequestIdentifierPresent": true
+      }
+    },
+    {
+      "route": "/api/v1/products",
+      "attemptedAt": "2026-12-18T09:17:14.174Z",
+      "sentRequestId": "54bf29c0-4600-4050-a79e-1915078295e0",
+      "result": "PASS",
+      "httpStatus": 200,
+      "durationMs": 497,
+      "requestId": "dee32cc5-3bac-4a6c-9272-eb860afc541f",
+      "completedAt": "2026-12-18T09:17:14.673Z",
+      "checks": {
+        "http200": true,
+        "jsonContentType": true,
+        "responseStructure": true,
+        "responseRequestIdentifierPresent": true
+      }
+    }
+  ],
+  "budget": {
+    "httpAttempts": 3,
+    "httpLimit": 3,
+    "sessions": 0,
+    "sessionLimit": 0,
+    "intentionalDataMutations": 0,
+    "historicalAcceptance": "closed at 78/80 attempts and 5/5 session slots; unchanged"
+  },
+  "databaseReconciliation": "PASS: fresh owner-executed read-only snapshot; 25 tables, 51 rows, eleven migrations, all 43 checks true",
+  "runtimeObservation": {
+    "start": "2026-12-18T09:17:03.015Z",
+    "end": "2026-12-18T09:22:51.598478+00:00",
+    "elapsedSeconds": 348.58,
+    "metrics": {
+      "environment": "production",
+      "project": "cadna-mart-staging",
+      "services": [
+        {
+          "cpu": {
+            "current": 0.005237933333333333,
+            "limit": 2.0,
+            "unit": "vCPU",
+            "utilization_pct": 0.3
+          },
+          "id": "468f950e-7736-470b-b88d-cababb911fe5",
+          "memory": {
+            "current_mb": 379.999748096,
+            "limit_mb": 1023.99737856,
+            "utilization_pct": 37.1
+          },
+          "name": "MySQL",
+          "network": {
+            "egress_mb": 0.0,
+            "ingress_mb": 0.0
+          },
+          "volumes": [
+            {
+              "current_mb": 176.652288,
+              "limit_mb": 500.0,
+              "mount_path": "/var/lib/mysql",
+              "name": "mysql-volume"
+            }
+          ]
+        },
+        {
+          "cpu": {
+            "current": 0.00012859999999999998,
+            "limit": 20.0,
+            "unit": "vCPU",
+            "utilization_pct": 0.0
+          },
+          "id": "c69b74cf-29e7-459f-a58f-896d384f5224",
+          "memory": {
+            "current_mb": 245.488416768,
+            "limit_mb": 1024.0,
+            "utilization_pct": 24.0
+          },
+          "name": "cadna-mart-api",
+          "network": {
+            "egress_mb": 0.00101376,
+            "ingress_mb": 0.00101376
+          }
+        }
+      ],
+      "window": {
+        "since": "2026-12-18T09:17:47.592990+00:00",
+        "until": "2026-12-18T09:22:51.598478+00:00"
+      }
+    },
+    "finalLogLines": 150,
+    "startupWindowLogLines": 28,
+    "errorSignatureMatches": 0,
+    "observedHttp5xx": 0,
+    "newStartupMessagesInFinalTail": 0,
+    "restartLoopObserved": false,
+    "databaseConnections": "not available in collected CLI summaries",
+    "limitations": "bounded tails and current metric summaries; not a soak test, peak/average metric or long-term reliability claim"
+  },
+  "configurationChanges": 0,
+  "commits": 0,
+  "pushes": 0,
+  "nextAction": "Review the documentation closure PR; separate owner authorization is required for merge and Hobby subscription/infrastructure configuration.",
+  "resumeAttempt": {
+    "date": "2026-12-17",
+    "ownerReportedManualSshRestored": true,
+    "quietWindowReconfirmed": true,
+    "deploymentIdentityReconfirmed": true,
+    "automaticDeploymentEnabled": false,
+    "settings": {
+      "buildCommand": "npm run build",
+      "startCommand": "node dist/server.js",
+      "healthcheckPath": "/api/v1/health",
+      "preDeployCommand": ["npm run db:deploy"]
+    },
+    "readOnlyVerifier": "existing final-acceptance/final-verification/run.cjs",
+    "postAcceptanceInputsVerified": true,
+    "retainedSuccessfulPostAcceptanceSnapshot": {
+      "checkedAt": "2026-12-16T21:46:02.456Z",
+      "tables": 25,
+      "rows": 51,
+      "migrations": 11
+    },
+    "result": "INCONCLUSIVE",
+    "stage": "READ_ONLY_SSH",
+    "exitCode": 10,
+    "railwayStatus": "no_ssh_key",
+    "newKeysGenerated": 0,
+    "deploymentAttempts": 0,
+    "httpAttempts": 0,
+    "sessions": 0
+  },
+  "ownerPreDeploymentReconciliation": {
+    "provenance": "owner-executed in Mac terminal; sanitized result supplied in chat and matched retained result",
+    "result": {
+      "status": "PASS",
+      "code": "FINAL_ACCEPTANCE_RECONCILIATION",
+      "checks": {
+        "tableInventoryMatches": true,
+        "schemaPreserved": true,
+        "unrelatedTablesAndSessionsPreserved": true,
+        "existingUsersPreserved": true,
+        "exactlyOneSellerAccount": true,
+        "adminPasswordAndVersionPreserved": true,
+        "adminMfaCounterExplained": true,
+        "expiredChallengesExplained": true,
+        "exactlyOneActiveSeller": true,
+        "exactlyOneUnpublishedProduct": true,
+        "exactlyOneOwnedImage": true,
+        "productImageLink": true,
+        "productSpecification": true,
+        "acceptanceSessionsRevoked": true,
+        "authKeyPreserved": true,
+        "nonTableObjectsAbsent": true,
+        "productCountMatches": true,
+        "productIdMatches": true,
+        "productSellerMatches": true,
+        "productUnpublished": true,
+        "productDraft": true,
+        "productVersionIntegerMatches": true,
+        "productNameMatches": true,
+        "productDescriptionMatches": true,
+        "productCategoryMatches": true,
+        "productPriceMatches": true,
+        "productOriginalPriceMatches": true,
+        "productStockMatches": true,
+        "productReviewerMatches": true,
+        "productReviewNoteMatches": true,
+        "imageCountMatches": true,
+        "imageIdMatches": true,
+        "imageSellerMatches": true,
+        "imageWidthIntegerMatches": true,
+        "imageHeightIntegerMatches": true,
+        "imageBytesPresent": true,
+        "sellerPasswordVerified": true,
+        "authThrottleChangesExplained": true
+      },
+      "tableCount": 25,
+      "totalRows": 51,
+      "migrationCount": 11,
+      "checkedAt": "2026-12-17T18:55:31.716Z",
+      "readOnlySnapshot": true,
+      "deploymentStable": true,
+      "httpAttempts": 0,
+      "sessionsIssued": 0
+    }
+  },
+  "blockerHistory": [
+    {
+      "stage": "READ_ONLY_SSH",
+      "verifierStatus": "INCONCLUSIVE",
+      "code": "TRANSPORT_FAILED",
+      "exitCode": 10,
+      "railwayStatus": "no_ssh_key",
+      "description": "No SSH key was offered on this connection.",
+      "databaseSnapshotObtained": false,
+      "automaticRetry": false
+    }
+  ],
+  "smokeAttempts": [
+    {
+      "route": "/api/v1/health",
+      "attemptedAt": "2026-12-17T19:00:11.988Z",
+      "sentRequestId": "39eb8b8d-22af-47ae-ab0e-f7847385df3a",
+      "result": "PASS",
+      "httpStatus": 200,
+      "durationMs": 835,
+      "requestId": "fa72731f-2ec6-46ad-99e6-2d5536eedc32",
+      "completedAt": "2026-12-17T19:00:12.826Z",
+      "checks": {
+        "http200": true,
+        "jsonContentType": true,
+        "responseStructure": true,
+        "responseRequestIdentifierPresent": true
+      },
+      "databaseConnected": true,
+      "runnerOriginalResult": "FAIL due to incorrect request-ID echo assumption",
+      "correction": "Existing request-id middleware intentionally generates a fresh UUID; response ID presence is verified, echo is not part of contract. No request repeated."
+    },
+    {
+      "route": "/api/v1/categories",
+      "attemptedAt": "2026-12-18T09:17:10.376Z",
+      "sentRequestId": "fb342f01-d589-4537-ba01-3b43bf12ad94",
+      "result": "PASS",
+      "httpStatus": 200,
+      "durationMs": 1675,
+      "requestId": "b28051da-fd2f-41bf-8fa0-9973306c8de6",
+      "completedAt": "2026-12-18T09:17:12.056Z",
+      "checks": {
+        "http200": true,
+        "jsonContentType": true,
+        "responseStructure": true,
+        "responseRequestIdentifierPresent": true
+      }
+    },
+    {
+      "route": "/api/v1/products",
+      "attemptedAt": "2026-12-18T09:17:14.174Z",
+      "sentRequestId": "54bf29c0-4600-4050-a79e-1915078295e0",
+      "result": "PASS",
+      "httpStatus": 200,
+      "durationMs": 497,
+      "requestId": "dee32cc5-3bac-4a6c-9272-eb860afc541f",
+      "completedAt": "2026-12-18T09:17:14.673Z",
+      "checks": {
+        "http200": true,
+        "jsonContentType": true,
+        "responseStructure": true,
+        "responseRequestIdentifierPresent": true
+      }
+    }
+  ],
+  "ownerPostDeploymentReconciliation": {
+    "provenance": "owner-executed in Mac terminal; supplied sanitized result matched retained result file",
+    "result": {
+      "status": "PASS",
+      "code": "FINAL_ACCEPTANCE_RECONCILIATION",
+      "checks": {
+        "tableInventoryMatches": true,
+        "schemaPreserved": true,
+        "unrelatedTablesAndSessionsPreserved": true,
+        "existingUsersPreserved": true,
+        "exactlyOneSellerAccount": true,
+        "adminPasswordAndVersionPreserved": true,
+        "adminMfaCounterExplained": true,
+        "expiredChallengesExplained": true,
+        "exactlyOneActiveSeller": true,
+        "exactlyOneUnpublishedProduct": true,
+        "exactlyOneOwnedImage": true,
+        "productImageLink": true,
+        "productSpecification": true,
+        "acceptanceSessionsRevoked": true,
+        "authKeyPreserved": true,
+        "nonTableObjectsAbsent": true,
+        "productCountMatches": true,
+        "productIdMatches": true,
+        "productSellerMatches": true,
+        "productUnpublished": true,
+        "productDraft": true,
+        "productVersionIntegerMatches": true,
+        "productNameMatches": true,
+        "productDescriptionMatches": true,
+        "productCategoryMatches": true,
+        "productPriceMatches": true,
+        "productOriginalPriceMatches": true,
+        "productStockMatches": true,
+        "productReviewerMatches": true,
+        "productReviewNoteMatches": true,
+        "imageCountMatches": true,
+        "imageIdMatches": true,
+        "imageSellerMatches": true,
+        "imageWidthIntegerMatches": true,
+        "imageHeightIntegerMatches": true,
+        "imageBytesPresent": true,
+        "migrationChecksumsMatch": true,
+        "lockfileMatches": true,
+        "installedDependenciesMatch": true,
+        "linuxNode22": true,
+        "effectConfigLoads": true,
+        "sellerPasswordVerified": true,
+        "authThrottleChangesExplained": true
+      },
+      "tableCount": 25,
+      "totalRows": 51,
+      "migrationCount": 11,
+      "checkedAt": "2026-12-18T09:18:22.553Z",
+      "runtime": {
+        "platform": "linux",
+        "node": "v22.23.5",
+        "apiNode": "v22.23.5",
+        "installed": {
+          "crossSpawn": "7.1.2",
+          "minimatch": "11.0.13",
+          "effect": "3.22.1",
+          "prisma": "6.19.3",
+          "client": "6.19.3",
+          "config": "6.19.3"
+        }
+      },
+      "readOnlySnapshot": true,
+      "deploymentStable": true,
+      "httpAttempts": 0,
+      "sessionsIssued": 0
+    }
+  },
+  "verificationCorrections": [
+    {
+      "issue": "Smoke runner incorrectly required request-ID echo",
+      "resolution": "Compared against unchanged middleware generating a new UUID; retained original failed predicate and corrected health result without retry",
+      "applicationFailure": false
+    },
+    {
+      "issue": "Wrapper rejected new linuxNode22 check name",
+      "resolution": "Allowed that exact check name in addition to existing letter-only names; recovered remote exit-0 PASS with 43 true checks from retained output",
+      "applicationFailure": false
+    }
+  ],
+  "ownerPostDeploymentReconciliationHistory": [
+    {
+      "provenance": "Owner-executed remote result recovered from retained transport JSON; remote exit 0; wrapper rejected linuxNode22 check name before final control-plane check",
+      "result": {
+        "runtime": {
+          "platform": "linux",
+          "node": "v22.23.5",
+          "installed": {
+            "crossSpawn": "7.1.2",
+            "minimatch": "11.0.13",
+            "effect": "3.22.1",
+            "prisma": "6.19.3",
+            "client": "6.19.3",
+            "config": "6.19.3"
+          }
+        },
+        "status": "PASS",
+        "code": "FINAL_ACCEPTANCE_RECONCILIATION",
+        "checks": {
+          "tableInventoryMatches": true,
+          "schemaPreserved": true,
+          "unrelatedTablesAndSessionsPreserved": true,
+          "existingUsersPreserved": true,
+          "exactlyOneSellerAccount": true,
+          "adminPasswordAndVersionPreserved": true,
+          "adminMfaCounterExplained": true,
+          "expiredChallengesExplained": true,
+          "exactlyOneActiveSeller": true,
+          "exactlyOneUnpublishedProduct": true,
+          "exactlyOneOwnedImage": true,
+          "productImageLink": true,
+          "productSpecification": true,
+          "acceptanceSessionsRevoked": true,
+          "authKeyPreserved": true,
+          "nonTableObjectsAbsent": true,
+          "productCountMatches": true,
+          "productIdMatches": true,
+          "productSellerMatches": true,
+          "productUnpublished": true,
+          "productDraft": true,
+          "productVersionIntegerMatches": true,
+          "productNameMatches": true,
+          "productDescriptionMatches": true,
+          "productCategoryMatches": true,
+          "productPriceMatches": true,
+          "productOriginalPriceMatches": true,
+          "productStockMatches": true,
+          "productReviewerMatches": true,
+          "productReviewNoteMatches": true,
+          "imageCountMatches": true,
+          "imageIdMatches": true,
+          "imageSellerMatches": true,
+          "imageWidthIntegerMatches": true,
+          "imageHeightIntegerMatches": true,
+          "imageBytesPresent": true,
+          "migrationChecksumsMatch": true,
+          "lockfileMatches": true,
+          "installedDependenciesMatch": true,
+          "linuxNode22": true,
+          "effectConfigLoads": true,
+          "sellerPasswordVerified": true,
+          "authThrottleChangesExplained": true
+        },
+        "tableCount": 25,
+        "totalRows": 51,
+        "migrationCount": 11,
+        "readOnlySnapshot": true,
+        "checkedAt": "2026-12-17T19:00:38.335Z",
+        "deploymentId": "2d41bbc6-c5a0-4efb-9be9-eae69aa393e9"
+      }
+    }
+  ],
+  "deployedCommit": "2fcf322433ad1870345e9f6c6bf7236ff13d2e67",
+  "finalServices": {
+    "api": {
+      "status": "SUCCESS",
+      "deploymentId": "2d41bbc6-c5a0-4efb-9be9-eae69aa393e9",
+      "commit": "2fcf322433ad1870345e9f6c6bf7236ff13d2e67",
+      "runningInstances": 1
+    },
+    "mysql": {
+      "status": "SUCCESS",
+      "deploymentId": "03783523-788f-467f-a399-814712d3340e"
+    }
+  },
+  "securityDisposition": "Known dependency remediation deployed and verified; no new exception. Effect override upstream-support limitation remains.",
+  "previousDeployedCommit": "52ca5ee2a64642b8c16b78936eb0225802cd8f6c",
+  "previousDeploymentId": "e8c41199-efb5-4a80-8cfc-ace0941179e3",
+  "administrativeClosure": {
+    "status": "successfully deployed",
+    "documentationPublication": "owner approved",
+    "scope": "three sanitized documentation files only",
+    "deploymentCountersScope": "commits/pushes/configurationChanges above describe deployment execution, not subsequent authorized documentation publication",
+    "limitationsRetained": true
+  }
+}
