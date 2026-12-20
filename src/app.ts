@@ -1,3 +1,4 @@
+import { resendWebhookRouter } from '@/modules/mail-webhooks/mail-webhooks.routes.js';
 import { sellerOrdersRouter } from '@/modules/seller-orders/seller-orders.routes.js';
 import { refundsRouter } from '@/modules/refunds/refunds.routes.js';
 import express from 'express';
@@ -63,6 +64,7 @@ export function createApp(
     }),
   );
   app.use('/api/v1', createRateLimiter(options.rateLimit));
+  app.use('/api/v1', resendWebhookRouter());
   app.use('/api/v1', paystackWebhookRouter());
   app.use('/api/v1', sellerUploadRouter());
   app.use(express.json({ limit: env.JSON_BODY_LIMIT }));

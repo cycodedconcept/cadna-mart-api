@@ -1,3 +1,4 @@
+import { enqueueTemplate as enqueueMail } from '@/modules/mail/mail.outbox.js';
 import { randomBytes } from 'node:crypto';
 import { TOTP, Secret } from 'otpauth';
 import { AppError } from '@/lib/errors.js';
@@ -149,6 +150,12 @@ export async function verifyMfa(raw: string, code: string, recovery = false) {
           userId: user.id,
           codeHash: digest(code),
         })),
+      });
+    if (enrollment)
+      await enqueueMail(tx, {
+        kind: 'mfa-activated',
+        to: user.email,
+        audience: 'admin',
       });
     await tx.session.create({ data: session.data });
   });

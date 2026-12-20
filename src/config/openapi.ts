@@ -1,3 +1,4 @@
+import { mailWebhookPaths } from '@/modules/mail-webhooks/mail-webhooks.openapi.js';
 import { sellerOrderPaths } from '@/modules/seller-orders/seller-orders.openapi.js';
 import { refundPaths } from '@/modules/refunds/refunds.openapi.js';
 import { z } from 'zod';
@@ -33,6 +34,7 @@ export const openapi = {
     },
   },
   paths: {
+    ...mailWebhookPaths,
     ...authPaths,
     ...sellerPaths,
     ...sellerOrderPaths,

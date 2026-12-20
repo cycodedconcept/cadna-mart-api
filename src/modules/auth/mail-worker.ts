@@ -11,7 +11,10 @@ process.on('SIGTERM', () => {
 });
 try {
   do {
-    await processMailBatch();
+    const health = await processMailBatch(undefined, {
+      shouldStop: () => stopping,
+    });
+    logger.info({ mail: health }, 'Email worker health');
     await authDb.authThrottle.deleteMany({
       where: { expiresAt: { lte: new Date() } },
     });
@@ -25,7 +28,7 @@ try {
       where: { expiresAt: { lte: new Date() } },
     });
     if (process.argv.includes('--once')) break;
-    await setTimeout(5000);
+    if (!stopping) await setTimeout(5000);
   } while (!stopping);
 } catch {
   logger.error('Authentication mail worker failed');

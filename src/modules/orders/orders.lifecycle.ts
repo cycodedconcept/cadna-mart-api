@@ -1,3 +1,4 @@
+import { enqueueTemplate as enqueueMail } from '@/modules/mail/mail.outbox.js';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma.js';
 import { AppError } from '@/lib/errors.js';
@@ -62,6 +63,20 @@ async function release(
     where: { id: order.id },
     data: { status: 'cancelled', stockReleasedAt: now },
   });
+  const cancelled = await tx.order.findUniqueOrThrow({
+    where: { id: order.id },
+    select: {
+      reference: true,
+      customer: { select: { email: true, active: true } },
+    },
+  });
+  if (cancelled.customer.active)
+    await enqueueMail(tx, {
+      kind: 'order-cancelled',
+      to: cancelled.customer.email,
+      audience: 'customer',
+      reference: cancelled.reference,
+    });
   await tx.payment.updateMany({
     where: { orderId: order.id },
     data: { authorizationUrl: null, initToken: null, initLeaseUntil: null },

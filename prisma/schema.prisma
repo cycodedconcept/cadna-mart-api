@@ -106,6 +106,25 @@ model AuthThrottle {
   @@map("auth_throttles")
 }
 
+enum MailState {
+  pending
+  processing
+  retry_scheduled
+  provider_accepted
+  permanently_failed
+  ambiguous
+  cancelled
+}
+
+model MailProviderControl {
+  provider    String   @id @db.VarChar(16)
+  paused      Boolean  @default(false)
+  failureCode String?  @db.VarChar(64)
+  updatedAt   DateTime @updatedAt
+
+  @@map("mail_provider_controls")
+}
+
 model MailJob {
   id          String   @id @default(uuid()) @db.Char(36)
   payload     String   @db.Text
@@ -114,7 +133,29 @@ model MailJob {
   expiresAt   DateTime
   createdAt   DateTime @default(now())
 
+  state               MailState @default(ambiguous)
+  category            String    @default("legacy") @db.VarChar(40)
+  provider            String?   @db.VarChar(16)
+  providerMessageId   String?   @db.VarChar(254)
+  requestSnapshot     String?   @db.Text
+  transportIdentity   String?   @db.Char(64)
+  validityHash        String?   @db.Char(64)
+  firstSubmittedAt    DateTime?
+  submissionStartedAt DateTime?
+  leaseUntil          DateTime?
+  claimId             String?   @db.Char(36)
+  failureCode         String?   @db.VarChar(64)
+  acceptedAt          DateTime?
+  terminalAt          DateTime?
+  uncertain           Boolean   @default(false)
+
+  delivery      MailDeliveryEvidence?
+  webhookEvents MailWebhookEvent[]
+
   @@index([availableAt])
+  @@index([state, availableAt])
+  @@index([state, leaseUntil])
+  @@index([provider, providerMessageId])
   @@map("mail_jobs")
 }
 
@@ -445,4 +486,38 @@ model OperatorAudit {
 
   @@index([sellerId, createdAt, id])
   @@map("operator_audit")
+}
+
+model MailWebhookEvent {
+  eventId           String    @id @db.VarChar(128)
+  payloadHash       String    @db.Char(64)
+  eventType         String    @db.VarChar(32)
+  providerMessageId String    @db.Char(36)
+  eventAt           DateTime
+  receivedAt        DateTime  @default(now())
+  failureCode       String?   @db.VarChar(64)
+  jobId             String?   @db.Char(36)
+  job               MailJob?  @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  reconciledAt      DateTime?
+  nextCheckAt       DateTime  @default(now())
+
+  @@index([reconciledAt, nextCheckAt])
+  @@index([providerMessageId])
+  @@index([eventType, receivedAt])
+  @@index([jobId])
+  @@map("mail_webhook_events")
+}
+
+model MailDeliveryEvidence {
+  jobId        String    @id @db.Char(36)
+  job          MailJob   @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  sentAt       DateTime?
+  deliveredAt  DateTime?
+  delayedAt    DateTime?
+  bouncedAt    DateTime?
+  complainedAt DateTime?
+  failedAt     DateTime?
+  lastEventAt  DateTime
+
+  @@map("mail_delivery_evidence")
 }

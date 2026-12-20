@@ -1,3 +1,5 @@
+import { enqueueTemplate as enqueueMail } from '@/modules/mail/mail.outbox.js';
+import { sellerRecipients } from '@/modules/mail/mail.outbox.js';
 import { Prisma, type ProductReviewStatus } from '@prisma/client';
 import type { z } from 'zod';
 import { AppError } from '@/lib/errors.js';
@@ -281,6 +283,17 @@ export async function review(
         expectedVersion: data.expectedVersion,
       });
     }
+    if (p.sellerId && ['approve', 'reject'].includes(data.decision))
+      for (const recipient of await sellerRecipients(tx, p.sellerId))
+        await enqueueMail(tx, {
+          kind:
+            data.decision === 'approve'
+              ? 'product-approved'
+              : 'product-rejected',
+          to: recipient.email,
+          audience: 'seller',
+          productName: p.name,
+        });
     const status: ProductReviewStatus =
       data.decision === 'approve'
         ? 'approved'

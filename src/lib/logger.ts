@@ -6,6 +6,10 @@ export const logger = pino({
     paths: [
       'req.headers.authorization',
       'req.headers.cookie',
+      'req.headers["svix-signature"]',
+      'req.headers["svix-id"]',
+      'req.headers["svix-timestamp"]',
+      'RESEND_WEBHOOK_SECRET',
       'res.headers["set-cookie"]',
       'password',
       'token',

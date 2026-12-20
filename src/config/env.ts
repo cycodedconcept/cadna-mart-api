@@ -8,6 +8,16 @@ const databaseUrl = z
     const url = new URL(value);
     return url.protocol === 'mysql:' && url.pathname.length > 1;
   }, 'Expected a mysql URL with a database name');
+function validWebhookSecret(value?: string) {
+  if (!value || !/^whsec_[A-Za-z0-9+/]{24,128}={0,2}$/.test(value))
+    return false;
+  const encoded = value.slice(6);
+  const decoded = Buffer.from(encoded, 'base64');
+  return (
+    decoded.length >= 16 &&
+    decoded.toString('base64').replace(/=+$/, '') === encoded.replace(/=+$/, '')
+  );
+}
 export const envSchema = z
   .object({
     NODE_ENV: z
@@ -25,7 +35,19 @@ export const envSchema = z
     APP_URL: z.string().url().default('http://localhost:5173'),
     SELLER_APP_URL: z.string().url().default('http://localhost:5175'),
     ADMIN_APP_URL: z.string().url().default('http://localhost:5174'),
-    MAIL_TRANSPORT: z.enum(['file', 'smtp']).default('file'),
+    MAIL_TRANSPORT: z.enum(['file', 'smtp', 'resend']).default('file'),
+    RESEND_API_KEY: z.string().optional(),
+    RESEND_WEBHOOK_ENABLED: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
+    RESEND_WEBHOOK_SECRET: z.string().optional(),
+    RESEND_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(1000)
+      .max(30000)
+      .default(10000),
     MAIL_FROM: z.string().email().default('no-reply@cadna.local'),
     SMTP_HOST: z.string().optional(),
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
@@ -90,6 +112,15 @@ export const envSchema = z
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
   })
   .superRefine((value, ctx) => {
+    if (
+      value.RESEND_WEBHOOK_ENABLED &&
+      !validWebhookSecret(value.RESEND_WEBHOOK_SECRET)
+    )
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RESEND_WEBHOOK_SECRET'],
+        message: 'Valid webhook signing secret required',
+      });
     if (!!value.PAYSTACK_SECRET_KEY !== !!value.PAYSTACK_CALLBACK_URL)
       ctx.addIssue({
         code: 'custom',
@@ -124,13 +155,22 @@ export const envSchema = z
             message: 'HTTPS required',
           });
       }
-      if (value.MAIL_TRANSPORT !== 'smtp')
+      if (value.MAIL_TRANSPORT === 'file')
         ctx.addIssue({
           code: 'custom',
           path: ['MAIL_TRANSPORT'],
-          message: 'SMTP required in production',
+          message: 'SMTP or Resend required in production',
         });
     }
+    if (
+      value.MAIL_TRANSPORT === 'resend' &&
+      !/^re_[A-Za-z0-9_-]+$/.test(value.RESEND_API_KEY ?? '')
+    )
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RESEND_API_KEY'],
+        message: 'Valid Resend key required',
+      });
     if (value.MAIL_TRANSPORT === 'smtp' && !value.SMTP_HOST)
       ctx.addIssue({
         code: 'custom',

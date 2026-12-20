@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma.js';
 import { errorHandler } from '@/lib/errors.js';
 import { hashPassword, seal, unseal } from '@/modules/auth/auth.crypto.js';
 import { totp } from '@/modules/auth/auth.mfa.js';
+import { MailDeliveryError } from '@/lib/mail/resend.transport.js';
 import { processMailBatch, type Mail } from '@/modules/auth/auth.mail.js';
 import { authenticate, requireRoles } from '@/modules/auth/auth.session.js';
 import { migrateTestDatabase, resetTestDatabase } from './database.js';
@@ -344,10 +345,12 @@ describe('password recovery and outbox', () => {
       }),
     ]);
     expect(received).toHaveLength(1);
-    expect(await prisma.mailJob.count()).toBe(0);
+    expect(
+      await prisma.mailJob.count({ where: { state: 'provider_accepted' } }),
+    ).toBe(1);
     await post('/auth/forgot-password', { email });
     await processMailBatch(async () => {
-      throw new Error('SMTP unavailable');
+      throw new MailDeliveryError('retryable', 'MAIL_PROVIDER_TEMPORARY');
     });
     const job = await prisma.mailJob.findFirstOrThrow({
       orderBy: { createdAt: 'desc' },

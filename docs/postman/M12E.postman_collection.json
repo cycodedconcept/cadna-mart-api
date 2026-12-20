@@ -1,0 +1,201 @@
+{
+  "info": {
+    "name": "CADNA Mart \u2014 M12E local email webhooks",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Local synthetic data only. Follow M12E-webhooks-local.md. No login, cloud publication or provider calls. Generate fresh variables using scripts/dev/resend-webhook-fixture.ts. Never use the fixture key outside an isolated local test app."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "webhookBody",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "eventId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "timestamp",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "signature",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Valid synthetic event (unknown ID is persisted unmatched)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/webhooks/resend",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "svix-id",
+            "value": "{{eventId}}"
+          },
+          {
+            "key": "svix-timestamp",
+            "value": "{{timestamp}}"
+          },
+          {
+            "key": "svix-signature",
+            "value": "{{signature}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{webhookBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const u = new URL(pm.variables.replaceIn('{{baseUrl}}'));",
+              "if (u.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(u.hostname)) { throw new Error('Local synthetic testing only'); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Duplicate \u2014 resend the same variables and body",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/webhooks/resend",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "svix-id",
+            "value": "{{eventId}}"
+          },
+          {
+            "key": "svix-timestamp",
+            "value": "{{timestamp}}"
+          },
+          {
+            "key": "svix-signature",
+            "value": "{{signature}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{webhookBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const u = new URL(pm.variables.replaceIn('{{baseUrl}}'));",
+              "if (u.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(u.hostname)) { throw new Error('Local synthetic testing only'); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid signature",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/webhooks/resend",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "svix-id",
+            "value": "{{eventId}}"
+          },
+          {
+            "key": "svix-timestamp",
+            "value": "{{timestamp}}"
+          },
+          {
+            "key": "svix-signature",
+            "value": "v1,invalid-synthetic-signature"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{webhookBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const u = new URL(pm.variables.replaceIn('{{baseUrl}}'));",
+              "if (u.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(u.hostname)) { throw new Error('Local synthetic testing only'); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

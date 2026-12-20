@@ -21,3 +21,17 @@
 - Validate the scoped Effect override with Prisma configuration loading, generation, schema validation, unchanged migration checksums and local MySQL regression checks. Reassess and remove the override when a compatible parent release supplies the fix.
 - Use disposable local MySQL 8.4.13 and synthetic data for M10C. Preserve all eleven migrations and existing API contracts. No Railway/Truehost access, deployment/configuration changes, staging requests or reuse of prior acceptance authorization.
 - Preserve uncommitted operational evidence in the primary worktree. Include only reviewed dependency changes and sanitized M10C documentation in the candidate.
+
+## Email reliability rollout safeguards
+
+- Preserve immutable encrypted mail snapshots and job-derived provider idempotency keys. Never blindly resend ambiguous or legacy jobs. Provider acceptance is not confirmed delivery.
+- Stop old mail workers before the M12D additive migration; old workers ignore durable states. Legacy jobs require explicit review and remain quarantined. Remote migration/deployment requires separate owner approval.
+- Do not enable destructive mail retention cleanup or unattended backups without approval. Preserve the M11 operational backlog and quiet-window safeguard.
+
+- Resend webhooks must remain disabled until separately authorized activation. Verify original raw bytes with the official verifier before parsing; preserve durable event-ID deduplication and keep delivery evidence separate from submission state. Never correlate unknown events by recipient or automatically resend after a webhook.
+
+## M12 release safeguards
+
+- M12F authorizes only validated feature-branch publication and PR review. Do not merge, deploy, migrate a remote database, activate a worker/webhook or send real email without separate owner authorization.
+- Verify the remote integration SHA and disabled Railway automatic deployment before pushing. Do not bypass hooks or required checks; report the blocker if normal publication cannot complete.
+- Preserve all thirteen reviewed migrations, legacy-job quarantine and application encryption-key continuity. Use only disposable local synthetic databases for release validation. M11 backup scheduling remains disabled and retention remains review-only.

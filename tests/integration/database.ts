@@ -25,7 +25,10 @@ export async function resetTestDatabase() {
     prisma.sellerInvitation.deleteMany(),
 
     prisma.category.deleteMany(),
+    prisma.mailWebhookEvent.deleteMany(),
+    prisma.mailDeliveryEvidence.deleteMany(),
     prisma.mailJob.deleteMany(),
+    prisma.mailProviderControl.deleteMany(),
     prisma.authThrottle.deleteMany(),
     prisma.session.deleteMany(),
     prisma.passwordReset.deleteMany(),

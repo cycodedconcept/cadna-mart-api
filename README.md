@@ -45,7 +45,7 @@ See [API contract](docs/api-contract.md), [engineering rules](AGENTS.md), and [M
 
 ## Authentication operations
 
-Run `npm run mail:work` alongside the development API to process password-recovery messages. With `MAIL_TRANSPORT=file`, messages are written to the ignored `.local-mail/` directory; they contain sensitive recovery links. Production requires HTTPS application URLs and SMTP; use `npm run mail:start` after building. Keep the encryption key stable and secret: replacing it makes existing encrypted MFA secrets and queued mail unreadable.
+Run `npm run mail:work` alongside the development API to process password-recovery messages. With `MAIL_TRANSPORT=file`, messages are written to the ignored `.local-mail/` directory; they contain sensitive recovery links. Production requires HTTPS application URLs and SMTP or Resend; use `npm run mail:start` after building. Keep the encryption key stable and secret: replacing it makes existing encrypted MFA secrets and queued mail unreadable.
 
 Create an administrator using `npm run admin:create`, supplying a JSON object on stdin with `email`, `fullName`, `password` (15–128 characters) and `role` (`SUPER_ADMIN`, `OPERATIONS_LEAD` or `CUSTOMER_CARE`). Use a secure input source; do not put passwords in command arguments or shell history. The first login requires TOTP enrollment and returns ten single-use recovery codes after verification. No default administrator is seeded.
 
@@ -105,7 +105,7 @@ M6 also implements the confirmed seller pricing: CSI Grocery prices include a 10
 
 Sellers now manage their own products through `/api/v1/seller/*`. An MFA-authenticated operations admin invites a manager for an existing seller business, then the manager sets a password and signs in with a separate seller cookie. Sellers upload images, create drafts and submit them for admin approval. Content edits unpublish the listing until reapproved; stock updates preserve approval. Every product write uses `expectedVersion` to prevent lost updates, including conflicts with checkout stock allocation.
 
-Run `npm run db:deploy` and `npm run db:seed` before testing. Set `SELLER_APP_URL` for seller password recovery and add the seller frontend origin to `CORS_ORIGINS` when connecting a browser frontend. Production requires an HTTPS seller URL. No frontend is included. Import [M7 Postman collection](docs/postman/M7.postman_collection.json), fill in admin/seller credentials, and follow the ordered requests. Choose a PNG in the upload request's **Body → binary** tab. Initial invitations are returned to the admin for private sharing; no invitation email is sent automatically.
+Run `npm run db:deploy` and `npm run db:seed` before testing. Set `SELLER_APP_URL` for seller password recovery and add the seller frontend origin to `CORS_ORIGINS` when connecting a browser frontend. Production requires an HTTPS seller URL. No frontend is included. Import [M7 Postman collection](docs/postman/M7.postman_collection.json), fill in admin/seller credentials, and follow the ordered requests. Choose a PNG in the upload request's **Body → binary** tab. Initial invitations retain the existing private token response; M12 also queues an encrypted invitation email after authorized issuance commits. The seller frontend acceptance route must be verified before live delivery.
 
 Images are validated, re-encoded to WebP and stored in MariaDB, with a 100-image quota per seller. The public image URL becomes available after product approval. Admins also manage categories and seller pickup details/suspension. See [M7 report](docs/milestones/M7.md) and [API contract](docs/api-contract.md) for scope and limits.
 
@@ -130,3 +130,15 @@ Keep `npm run orders:work` (or production `npm run orders:start`) running to ref
 Import [M10 Postman collection](docs/postman/M10.postman_collection.json). Sign in as a seller, list orders, select an owned order and inspect its items/pickup status. Seller responses include buyer name, delivery address, city and state under customer, while excluding buyer phone/email and raw nested snapshots. Other sellers' items and financial totals are hidden.
 
 `GET /api/v1/seller/earnings` returns the seller's saved item totals, CADNA commission and seller amounts for successfully paid active orders. Optional `from` and `to` ISO timestamps select a paidAt period (inclusive start, exclusive end). These are statements, not payouts. Historical order-item ownership controls access even if a product is later reassigned or deleted. See [M10 contract](docs/api-contract.md#m10--seller-orders-and-earnings).
+
+## M12 — Transactional email and delivery reliability
+
+Select `MAIL_TRANSPORT=resend`, privately supply `RESEND_API_KEY`, reuse `MAIL_FROM`, and optionally set `RESEND_TIMEOUT_MS` (default 10000, integer 1000–30000). SMTP/file remain supported; file is forbidden in production. Existing branding is shared by 14 HTML/plain-text templates. Business transactions enqueue encrypted jobs; API controllers never send mail directly.
+
+The MySQL worker retains durable outcomes, uses fenced claims and bounded retries, and preserves immutable encrypted requests. Resend uncertain recovery uses the same request/key within a conservative 23-hour window. Uncertain SMTP/file work is quarantined. Provider acceptance is not delivery or exactly-once processing.
+
+`POST /api/v1/webhooks/resend` verifies raw bytes with Svix and records independent delivery evidence with durable replay protection. `RESEND_WEBHOOK_ENABLED=false` is the default; provide the private signing secret only for a separately approved activation. See [local webhook/Postman instructions](docs/postman/M12E-webhooks-local.md).
+
+**Stop every old mail worker before the two M12 additive migrations.** Legacy jobs remain quarantined. Do not deploy or start workers simply because the branch is published. Follow the [M12G controlled runbook](docs/operations/M12G-controlled-deployment-runbook.md), including a fresh approved encrypted backup, key continuity, provider/frontend checks and an explicit real-send budget. No automatic retention deletion or unattended backup scheduling is enabled.
+
+See [M12F validation](docs/operations/M12F-final-validation-report.md) for full regression, migration checksums, remaining decisions and publication status. Gmail/Outlook/Apple Mail rendering and public HTTPS logo availability still require verification; local browser previews are not email-client certification.

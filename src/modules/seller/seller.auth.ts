@@ -1,3 +1,4 @@
+import { enqueueTemplate as enqueueMail } from '@/modules/mail/mail.outbox.js';
 import { prisma } from '@/lib/prisma.js';
 import { AppError } from '@/lib/errors.js';
 import {
@@ -35,6 +36,16 @@ export async function invite(input: {
       update: { ...input, tokenHash: digest(raw), expiresAt },
       create: { ...input, tokenHash: digest(raw), expiresAt },
     });
+    await enqueueMail(
+      tx,
+      {
+        kind: 'seller-invitation',
+        to: input.email,
+        audience: 'seller',
+        token: raw,
+      },
+      expiresAt,
+    );
     return {
       token: raw,
       expiresAt: expiresAt.toISOString(),
@@ -80,6 +91,11 @@ export async function accept(raw: string, password: string) {
           role: 'SELLER',
           sellerId: invitation.sellerId,
         },
+      });
+      await enqueueMail(tx, {
+        kind: 'seller-activated',
+        to: user.email,
+        audience: 'seller',
       });
       return { id: user.id, email: user.email, sellerId: invitation.sellerId };
     });
