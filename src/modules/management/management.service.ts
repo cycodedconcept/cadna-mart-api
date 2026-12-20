@@ -1,3 +1,5 @@
+import { enqueueTemplate as enqueueMail } from '@/modules/mail/mail.outbox.js';
+import { sellerRecipients } from '@/modules/mail/mail.outbox.js';
 import type { z } from 'zod';
 import { prisma } from '@/lib/prisma.js';
 import { AppError } from '@/lib/errors.js';
@@ -11,7 +13,8 @@ export async function updateSeller(
 ) {
   return transaction(async (tx) => {
     await lockSeller(tx, id);
-    if (!(await tx.seller.findUnique({ where: { id } })))
+    const previous = await tx.seller.findUnique({ where: { id } });
+    if (!previous)
       throw new AppError(404, 'Seller not found', 'SELLER_NOT_FOUND');
     const seller = await tx.seller.update({ where: { id }, data });
     if (!data.active) {
@@ -22,6 +25,13 @@ export async function updateSeller(
       await tx.session.deleteMany({ where: { user: { sellerId: id } } });
       await tx.sellerInvitation.deleteMany({ where: { sellerId: id } });
     }
+    if (data.active && !previous.active)
+      for (const recipient of await sellerRecipients(tx, id))
+        await enqueueMail(tx, {
+          kind: 'seller-activated',
+          to: recipient.email,
+          audience: 'seller',
+        });
     return seller;
   });
 }

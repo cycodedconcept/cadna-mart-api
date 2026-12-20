@@ -1,7 +1,6 @@
-import { randomUUID } from 'node:crypto';
+import { enqueueTemplate as enqueueMail } from '@/modules/mail/mail.outbox.js';
 import type { User } from '@prisma/client';
 import type { z } from 'zod';
-import { env } from '@/config/env.js';
 import { AppError } from '@/lib/errors.js';
 import {
   authDb,
@@ -16,20 +15,27 @@ import {
   hashPassword,
   verifyPassword,
   dummyPassword,
-  seal,
 } from './auth.crypto.js';
 import { newSession, adminRoles } from './auth.session.js';
 import type { registerBody, profileBody } from './auth.schema.js';
 export async function register(data: z.infer<typeof registerBody>) {
   const passwordHash = await hashPassword(data.password);
   try {
-    const user = await authDb.user.create({
-      data: {
-        email: data.email,
-        fullName: data.fullName,
-        phone: data.phone,
-        passwordHash,
-      },
+    const user = await authDb.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          email: data.email,
+          fullName: data.fullName,
+          phone: data.phone,
+          passwordHash,
+        },
+      });
+      await enqueueMail(tx, {
+        kind: 'welcome',
+        to: created.email,
+        audience: 'customer',
+      });
+      return created;
     });
     return profile(user);
   } catch (error) {
@@ -94,17 +100,7 @@ export async function forgotPassword(email: string, admin: boolean | 'seller') {
   )
     return;
   const raw = opaqueToken();
-  const id = randomUUID();
   const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
-  const url = new URL(
-    '/reset-password',
-    admin === 'seller'
-      ? env.SELLER_APP_URL
-      : admin
-        ? env.ADMIN_APP_URL
-        : env.APP_URL,
-  );
-  url.hash = new URLSearchParams({ token: raw }).toString();
   await authDb.$transaction(async (tx) => {
     const locked = await tx.user.updateMany({
       where: { id: user.id, authVersion: user.authVersion, active: true },
@@ -120,20 +116,16 @@ export async function forgotPassword(email: string, admin: boolean | 'seller') {
         expiresAt,
       },
     });
-    await tx.mailJob.create({
-      data: {
-        id,
-        expiresAt,
-        payload: seal(
-          JSON.stringify({
-            to: user.email,
-            subject: 'Reset your CADNA Mart password',
-            text: `Use this link within 30 minutes: ${url.toString()}\nIf you did not request this, ignore this email.`,
-          }),
-          `mail:${id}`,
-        ),
+    await enqueueMail(
+      tx,
+      {
+        kind: 'password-reset',
+        to: user.email,
+        audience: admin === 'seller' ? 'seller' : admin ? 'admin' : 'customer',
+        token: raw,
       },
-    });
+      expiresAt,
+    );
   });
 }
 export async function resetPassword(
@@ -173,6 +165,11 @@ export async function resetPassword(
     await tx.passwordReset.deleteMany({ where: { userId: reset.userId } });
     await tx.session.deleteMany({ where: { userId: reset.userId } });
     await tx.mfaChallenge.deleteMany({ where: { userId: reset.userId } });
+    await enqueueMail(tx, {
+      kind: 'password-changed',
+      to: reset.user.email,
+      audience: admin === 'seller' ? 'seller' : admin ? 'admin' : 'customer',
+    });
   });
 }
 export async function updateProfile(

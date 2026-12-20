@@ -1,3 +1,5 @@
+import { enqueueTemplate as enqueueMail } from '@/modules/mail/mail.outbox.js';
+import { sellerRecipients } from '@/modules/mail/mail.outbox.js';
 import { env } from '@/config/env.js';
 import {
   productPricing,
@@ -238,6 +240,28 @@ export async function create(
               'ORDER_UNAVAILABLE',
             );
         }
+        const owner = await tx.user.findFirstOrThrow({
+          where: { id: customerId, role: 'CUSTOMER', active: true },
+          select: { email: true },
+        });
+        await enqueueMail(tx, {
+          kind: 'order-confirmed',
+          to: owner.email,
+          audience: 'customer',
+          reference: order.reference,
+        });
+        for (const sellerId of new Set(
+          items
+            .map((item) => item.sellerId)
+            .filter((id): id is string => id !== null),
+        ))
+          for (const recipient of await sellerRecipients(tx, sellerId))
+            await enqueueMail(tx, {
+              kind: 'seller-order',
+              to: recipient.email,
+              audience: 'seller',
+              reference: order.reference,
+            });
         return { order: present(order), created: true };
       });
     } catch (error) {

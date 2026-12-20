@@ -1,0 +1,273 @@
+{
+  "milestone": "M12F",
+  "localValidationStatus": "PASS",
+  "publicationDisposition": "READY_FOR_AUTHORIZED_PUBLICATION",
+  "baseCommit": "176380169ffc5a6896fc718c6b66d65973d1e0e8",
+  "branch": "feature/m12-email-integration",
+  "target": "feature/railway-deployment",
+  "runtime": {
+    "node": "22.15.0",
+    "npm": "10.9.2",
+    "platform": "darwin",
+    "mysql": "8.4.13"
+  },
+  "installation": {
+    "command": "npm ci --include=dev",
+    "clean": true,
+    "passed": true,
+    "scriptsAndHooksEnabled": true
+  },
+  "audits": {
+    "fullFindings": 0,
+    "productionFindings": 0
+  },
+  "dependencies": {
+    "svix": "2.11.2",
+    "standardwebhooks": "1.4.2",
+    "prisma": "6.19.3",
+    "prismaClient": "6.19.3",
+    "effect": "3.22.1",
+    "crossSpawn": "7.1.2",
+    "scopedMinimatch": "11.0.13",
+    "existingResolutionsUnchanged": true
+  },
+  "validation": {
+    "command": "npm run validate",
+    "passed": true,
+    "uniqueTests": 670,
+    "testFiles": 23,
+    "testDurationSeconds": 265.95,
+    "typeScript": "PASS",
+    "eslint": "PASS",
+    "format": "PASS",
+    "build": "PASS",
+    "prismaSchema": "PASS",
+    "whitespace": "PASS after owner-approved correction",
+    "historicalRunMigrationSha256": "13cafebc5f52e8e8a24debb29c3e5996744f551c81251b7eb2c6db8efd9ba0ed"
+  },
+  "migrationValidation": {
+    "cleanThirteen": "PASS",
+    "populatedElevenToThirteen": "PASS",
+    "existingRecordsPreserved": true,
+    "legacyQuarantined": true,
+    "startupAgainstUpgrade": "PASS",
+    "pending": 0,
+    "drift": false,
+    "checksums": [
+      {
+        "name": "20261116000000_baseline",
+        "sha256": "ff49782ab5e428179fc064d30f24028965ed147b6c84275dbd4085c795c7fb7f"
+      },
+      {
+        "name": "20261116010000_authentication",
+        "sha256": "05477d09a0c23c9e14dcae99d563111382be6ff42e0f1d0205e5428fcec5108a"
+      },
+      {
+        "name": "20261122000000_catalogue",
+        "sha256": "df02e7efe77a9dc3099adc559107e1bde02a48fb8c93dd7492569c0cc7985d15"
+      },
+      {
+        "name": "20261128000000_orders",
+        "sha256": "173b30e2533827776360277249c2df6d636ab00b56226927fd3c06e7661088d2"
+      },
+      {
+        "name": "20261129000000_payments",
+        "sha256": "468effadf0321e91c4f6b57267f6117e166e181bae67677b8999ad758407276a"
+      },
+      {
+        "name": "20261130000000_delivery",
+        "sha256": "df5e09b0386abd1db55c4248b391b6efa26980b7988727b0807117c494ff2016"
+      },
+      {
+        "name": "20261130010000_seller_fees",
+        "sha256": "8d3be4445c8506e98f253823514f3933668c1cbc8e39c5a438877de7e4c98cb5"
+      },
+      {
+        "name": "20261201000000_seller_portal",
+        "sha256": "0eb4960da6bcafb5291da98b407d1b88a4350ad4763a5d072def11a6ade78863"
+      },
+      {
+        "name": "20261202000000_order_expiry",
+        "sha256": "694fb2493ac3fd8c48970826a964474e3101853d68d3c006f54f36f35e6c2ea3"
+      },
+      {
+        "name": "20261203000000_refunds",
+        "sha256": "8ffa6f696e40860d6ad20d40ffbf388b261c242e438326ce5e330305ff715b65"
+      },
+      {
+        "name": "20261211000000_operator_audit",
+        "sha256": "22b3846049815a6b0ac9e496a01025c6220fba7a4f7ff1bdeefe095f09340465"
+      },
+      {
+        "name": "20261219000000_mail_reliability",
+        "sha256": "49e8f78fad4850ed3ca9b175b40e394adf71a024022233cc96a559f11b8eff52"
+      },
+      {
+        "name": "20261219010000_mail_webhooks",
+        "sha256": "a2a0b211d55f2e5efd0888208dd62836d9e1ee230a59ff24b14a756225cd4354",
+        "historicalSha256": "13cafebc5f52e8e8a24debb29c3e5996744f551c81251b7eb2c6db8efd9ba0ed"
+      }
+    ]
+  },
+  "templates": {
+    "count": 14,
+    "htmlAndPlainText": true,
+    "browserWidths": [390, 900],
+    "layoutCombinationsPassed": 28,
+    "actualEmailClientsTested": false,
+    "previewDirectory": "/private/tmp/cadna-m12c-previews"
+  },
+  "apiDocumentation": {
+    "postmanCollectionsParsed": 8,
+    "webhookOpenApiVerified": true,
+    "cloudPublication": false
+  },
+  "railwayReadOnlyVerification": {
+    "checkedAt": "2026-12-20T15:10:11.607Z",
+    "project": "cadna-mart-staging",
+    "environment": "production (designated staging)",
+    "services": [
+      {
+        "service": "cadna-mart-api",
+        "automaticDeploymentDisabled": true,
+        "apiPreDeployUsesDbDeploy": true,
+        "sourceRepository": "cycodedconcept/cadna-mart-api",
+        "activeCommit": "2fcf322433ad1870345e9f6c6bf7236ff13d2e67"
+      },
+      {
+        "service": "MySQL",
+        "automaticDeploymentDisabled": true,
+        "apiPreDeployUsesDbDeploy": null,
+        "sourceRepository": null,
+        "activeCommit": null
+      }
+    ],
+    "allAutomaticDeploymentDisabled": true,
+    "readOnly": true
+  },
+  "safety": {
+    "realEmail": false,
+    "remoteDatabaseAccess": false,
+    "remoteMigrations": false,
+    "deployment": false,
+    "workerActivation": false,
+    "legacyRelease": false,
+    "hookBypass": false,
+    "automaticRetention": false
+  },
+  "validatedRuntimeManifest": {
+    "algorithm": "SHA-256 of sorted path + NUL + file SHA-256 + LF",
+    "fileCount": 153,
+    "sha256": "cc6703a2f4a0647d2b8dc44f57d23deb104896e23004f5a5d3dd94443c9e227b",
+    "unchangedSinceFullValidation": false,
+    "historicalManifestIncludesOriginalMigration": true,
+    "onlyImplementationDifference": "One final newline removed from M12E migration; application/test/dependency bytes unchanged"
+  },
+  "candidateFiles": [
+    ".env.example",
+    "AGENTS.md",
+    "README.md",
+    "docs/api-contract.md",
+    "docs/milestones/M12.md",
+    "docs/operations/M12-email-architecture-assessment.md",
+    "docs/operations/M12B-resend-implementation-report.md",
+    "docs/operations/M12C-email-workflows-implementation-report.md",
+    "docs/operations/M12D-email-reliability-implementation-report.md",
+    "docs/operations/M12E-webhook-implementation-report.md",
+    "docs/operations/M12F-final-validation-evidence.json",
+    "docs/operations/M12F-final-validation-report.md",
+    "docs/operations/M12G-controlled-deployment-runbook.md",
+    "docs/postman/M12E-webhooks-local.md",
+    "docs/postman/M12E.postman_collection.json",
+    "package-lock.json",
+    "package.json",
+    "prisma/migrations/20261219000000_mail_reliability/migration.sql",
+    "prisma/migrations/20261219010000_mail_webhooks/migration.sql",
+    "prisma/schema.prisma",
+    "scripts/dev/resend-webhook-fixture.ts",
+    "src/app.ts",
+    "src/config/env.ts",
+    "src/config/openapi.ts",
+    "src/lib/logger.ts",
+    "src/lib/mail/mail.brand.ts",
+    "src/lib/mail/mail.delivery.ts",
+    "src/lib/mail/mail.layout.ts",
+    "src/lib/mail/mail.schema.ts",
+    "src/lib/mail/mail.templates.ts",
+    "src/lib/mail/resend.transport.ts",
+    "src/modules/auth/auth.mail.ts",
+    "src/modules/auth/auth.mfa.ts",
+    "src/modules/auth/auth.service.ts",
+    "src/modules/auth/mail-worker.ts",
+    "src/modules/mail-webhooks/mail-webhooks.openapi.ts",
+    "src/modules/mail-webhooks/mail-webhooks.routes.ts",
+    "src/modules/mail-webhooks/mail-webhooks.schema.ts",
+    "src/modules/mail-webhooks/mail-webhooks.service.ts",
+    "src/modules/mail/mail.outbox.ts",
+    "src/modules/mail/mail.repository.ts",
+    "src/modules/mail/mail.worker.ts",
+    "src/modules/management/management.service.ts",
+    "src/modules/orders/orders.lifecycle.ts",
+    "src/modules/orders/orders.service.ts",
+    "src/modules/seller/seller.auth.ts",
+    "src/modules/seller/seller.products.ts",
+    "tests/integration/auth.test.ts",
+    "tests/integration/database.ts",
+    "tests/integration/mail-reliability.test.ts",
+    "tests/integration/mail-resend.test.ts",
+    "tests/integration/mail-webhooks.test.ts",
+    "tests/integration/mail-workflows.test.ts",
+    "tests/setup.ts",
+    "tests/unit/mail-templates.test.ts",
+    "tests/unit/mail-transport.test.ts"
+  ],
+  "limitations": [
+    "Actual email-client rendering and public frontend/logo availability unverified",
+    "Linux runtime and Effect compatibility require M12G verification",
+    "Legacy disposition, retention, suppression, monitoring and worker rollout remain owner decisions",
+    "Existing ESLint/git-raw-commits/Prisma warnings",
+    "M11 backlog preserved; backup scheduling disabled"
+  ],
+  "cleanup": {
+    "disposableMySqlContainerRemoved": false,
+    "temporaryDatabaseStorageRemoved": false,
+    "previewsAndWorktreePreserved": true,
+    "note": "Prior M12F infrastructure removed; correction validation instance retained only through mandatory publication hooks, then removed."
+  },
+  "resolvedPublicationBlocker": {
+    "file": "prisma/migrations/20261219010000_mail_webhooks/migration.sql",
+    "line": 41,
+    "code": "NEW_BLANK_LINE_AT_EOF",
+    "explanation": "git diff --cached --check detects trailing blank line in previously untracked validated migration; correction changes approved migration checksum",
+    "ownerDecision": "Approve removal of final blank line and updated checksum with affected migration revalidation",
+    "commitCreated": false,
+    "pushAttempted": false,
+    "pullRequestCreated": false,
+    "hooksBypassed": false
+  },
+  "whitespaceCorrection": {
+    "migration": "prisma/migrations/20261219010000_mail_webhooks/migration.sql",
+    "originalSha256": "13cafebc5f52e8e8a24debb29c3e5996744f551c81251b7eb2c6db8efd9ba0ed",
+    "correctedSha256": "a2a0b211d55f2e5efd0888208dd62836d9e1ee230a59ff24b14a756225cd4354",
+    "removedBytes": 1,
+    "normalTerminatingNewlinePreserved": true,
+    "sqlSemanticsUnchanged": true,
+    "reason": "Owner-authorized removal of one extra blank line at EOF in unpublished locally tested M12E migration",
+    "authorization": "M12F Authorized Whitespace Correction and Publication, supplied 19 December 2026",
+    "unpublishedEvidence": "No local commit history for migration; remote feature branch absent; target unchanged; recorded applications only to removed disposable local MySQL; deployed API remains pre-M12",
+    "diff": "--- original/migration.sql\n+++ corrected/migration.sql\n@@ -38,4 +38,3 @@\n \n -- AddForeignKey\n ALTER TABLE `mail_delivery_evidence` ADD CONSTRAINT `mail_delivery_evidence_jobId_fkey` FOREIGN KEY (`jobId`) REFERENCES `mail_jobs`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;\n-\n"
+  },
+  "targetedCorrectedMigrationValidation": {
+    "recordedDate": "2026-12-20",
+    "cleanThirteen": "PASS",
+    "populatedElevenToThirteen": "PASS",
+    "existingRecordsPreserved": true,
+    "legacyQuarantined": true,
+    "otherTwelveChecksumsUnchanged": true,
+    "storedChecksumsMatch": true,
+    "pendingMigrations": 0,
+    "schemaDrift": false,
+    "sqlSemanticsUnchanged": true,
+    "fullRegressionNotRepeatedExceptIfRequiredByHooks": true
+  }
+}
