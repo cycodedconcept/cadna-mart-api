@@ -133,21 +133,22 @@ model MailJob {
   expiresAt   DateTime
   createdAt   DateTime @default(now())
 
-  state               MailState @default(ambiguous)
-  category            String    @default("legacy") @db.VarChar(40)
-  provider            String?   @db.VarChar(16)
-  providerMessageId   String?   @db.VarChar(254)
-  requestSnapshot     String?   @db.Text
-  transportIdentity   String?   @db.Char(64)
-  validityHash        String?   @db.Char(64)
-  firstSubmittedAt    DateTime?
-  submissionStartedAt DateTime?
-  leaseUntil          DateTime?
-  claimId             String?   @db.Char(36)
-  failureCode         String?   @db.VarChar(64)
-  acceptedAt          DateTime?
-  terminalAt          DateTime?
-  uncertain           Boolean   @default(false)
+  state                MailState @default(ambiguous)
+  category             String    @default("legacy") @db.VarChar(40)
+  provider             String?   @db.VarChar(16)
+  providerMessageId    String?   @db.VarChar(254)
+  requestSnapshot      String?   @db.Text
+  transportIdentity    String?   @db.Char(64)
+  validityHash         String?   @db.Char(64)
+  firstSubmittedAt     DateTime?
+  controlledReservedAt DateTime?
+  submissionStartedAt  DateTime?
+  leaseUntil           DateTime?
+  claimId              String?   @db.Char(36)
+  failureCode          String?   @db.VarChar(64)
+  acceptedAt           DateTime?
+  terminalAt           DateTime?
+  uncertain            Boolean   @default(false)
 
   delivery      MailDeliveryEvidence?
   webhookEvents MailWebhookEvent[]

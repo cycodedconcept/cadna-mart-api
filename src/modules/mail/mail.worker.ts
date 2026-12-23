@@ -100,7 +100,7 @@ async function pauseProvider(provider: string, code: string) {
     update: { paused: true, failureCode: code },
   });
 }
-async function processClaim(
+export async function processClaim(
   job: MailJob,
   deliver: Deliver | undefined,
   options: WorkerOptions,
@@ -170,6 +170,10 @@ async function processClaim(
     where: { provider: snapshot.provider },
   });
   if (blocked?.paused) {
+    if (job.controlledReservedAt) {
+      await stop('MAIL_PROVIDER_PAUSED', 'cancelled');
+      return;
+    }
     await repository.fencedUpdate(job, now, {
       state: 'retry_scheduled',
       availableAt: new Date(now.getTime() + 1800000),
@@ -191,6 +195,10 @@ async function processClaim(
   });
   if (!prepared.count) return;
   if (options.shouldStop?.()) {
+    if (job.controlledReservedAt) {
+      await stop('MAIL_CONTROLLED_STOPPED', 'cancelled');
+      return;
+    }
     await repository.fencedUpdate(job, await clock(), {
       state: 'retry_scheduled',
       claimId: null,
@@ -225,6 +233,10 @@ async function processClaim(
   });
   if (!submitted.count) return;
   if (options.shouldStop?.()) {
+    if (job.controlledReservedAt) {
+      await stop('MAIL_CONTROLLED_STOPPED', 'cancelled');
+      return;
+    }
     await repository.fencedUpdate(job, await clock(), {
       state: 'retry_scheduled',
       claimId: null,
@@ -277,7 +289,7 @@ async function processClaim(
       ].includes(code)
     )
       await pauseProvider(snapshot.provider, code);
-    if (outcome === 'permanent') {
+    if (job.controlledReservedAt || outcome === 'permanent') {
       await repository.fencedUpdate(job, now, {
         ...terminal(uncertain ? 'ambiguous' : 'permanently_failed', code, now),
         uncertain,
@@ -351,6 +363,7 @@ export async function processMailBatch(
   const now = await clock();
   await prisma.mailJob.updateMany({
     where: {
+      controlledReservedAt: null,
       category: { not: 'legacy' },
       state: { in: ['pending', 'retry_scheduled'] },
       expiresAt: { lte: now },
@@ -360,6 +373,7 @@ export async function processMailBatch(
   });
   await prisma.mailJob.updateMany({
     where: {
+      controlledReservedAt: null,
       category: { not: 'legacy' },
       state: { in: ['pending', 'retry_scheduled'] },
       expiresAt: { lte: now },
@@ -370,6 +384,7 @@ export async function processMailBatch(
   const jobs = await prisma.mailJob.findMany({
     where: {
       state: { in: ['pending', 'retry_scheduled'] },
+      controlledReservedAt: null,
       category: { not: 'legacy' },
       availableAt: { lte: now },
       attempts: { lt: repository.MAX_ATTEMPTS },
