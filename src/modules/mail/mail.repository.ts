@@ -41,6 +41,7 @@ export async function claimJob(id: string, now: Date) {
   const changed = await prisma.mailJob.updateMany({
     where: {
       id,
+      controlledReservedAt: null,
       state: { in: ['pending', 'retry_scheduled'] },
       category: { not: 'legacy' },
       availableAt: { lte: now },
@@ -60,7 +61,11 @@ export async function claimJob(id: string, now: Date) {
 }
 export async function recoverExpiredClaims(now: Date) {
   const expired = await prisma.mailJob.findMany({
-    where: { state: 'processing', leaseUntil: { lte: now } },
+    where: {
+      state: 'processing',
+      controlledReservedAt: null,
+      leaseUntil: { lte: now },
+    },
     orderBy: { leaseUntil: 'asc' },
     take: 100,
   });
@@ -106,7 +111,10 @@ export async function mailHealth(now: Date) {
       select: { createdAt: true },
     }),
     prisma.mailJob.count({
-      where: { state: 'processing', leaseUntil: { lte: now } },
+      where: {
+        state: 'processing',
+        leaseUntil: { lte: now },
+      },
     }),
     prisma.mailJob.aggregate({
       where: { category: { not: 'legacy' } },
